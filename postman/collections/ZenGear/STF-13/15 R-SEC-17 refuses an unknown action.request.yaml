@@ -18,4 +18,9 @@ scripts:
     language: text/javascript
     code: |-
       pm.test('status 400', () => pm.response.to.have.status(400));
-      pm.test('problem type /problems/validation', () => pm.expect(pm.response.json().type).to.eql('/problems/validation'));
+      const problem = pm.response.json();
+      pm.test('problem type /problems/validation', () => pm.expect(problem.type).to.eql('/problems/validation'));
+      // The binding of the body refuses the code before any rule runs, so the problem carries no ruleId.
+      pm.test('error BODY_INVALID at #/actions/0', () => {
+        pm.expect(problem.errors.map(e => `${e.pointer} ${e.code}`)).to.include('#/actions/0 BODY_INVALID');
+      });
