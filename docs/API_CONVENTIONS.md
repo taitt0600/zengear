@@ -86,6 +86,7 @@ a 400 or of a 409 about a field, its place in the `[ErrorCodes]` of the actions 
 ## Paging, sorting, filtering
 
 - `?page=1&pageSize=20` (max 100); response `{ "items": [...], "page": 1, "pageSize": 20, "totalCount": 134 }`.
+- **Exception (DEC-134 (2))**: the activity log, an append-only table searched newest first, pages by cursor, not by offset: `POST /api/v1/admin/staff/{id}/activity/search` and `POST /api/v1/admin/me/activity/search` take the filters in the body with `pageSize` (max 100) and `cursor`, and answer `{ "items": [...], "nextCursor": "…" }`; the client sends `nextCursor` back as `cursor` for the next page, and a null `nextCursor` ends the list. The cursor is opaque and there is no `totalCount`.
 - `?sort=createdAt` or `?sort=-createdAt` (descending); only documented fields.
 - Filters as plain query parameters (`?status=Pending&from=2026-09-01`).
 
@@ -128,4 +129,4 @@ The web calls the API from another origin (DEC-104 (9)). One CORS policy, set up
 
 ## Health
 
-`GET /health` is outside `/api/v1`, anonymous and not in the OpenAPI document. It checks the database connection and returns `text/plain` `Healthy` or `Unhealthy` with 200 or 503; it never returns error details.
+`GET /health` is outside `/api/v1`, anonymous and not in the OpenAPI document. It checks the database connection and the partitions of `activity_events` (DEC-134 (3): the current month missing is `Unhealthy`, the next month missing `Degraded`) and returns `text/plain` `Healthy` or `Degraded` with 200, or `Unhealthy` with 503; it never returns error details.

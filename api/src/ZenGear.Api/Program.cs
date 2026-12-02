@@ -8,6 +8,7 @@ using ZenGear.Api.Extensions;
 using ZenGear.Api.Hosting;
 using ZenGear.Api.Logging;
 using ZenGear.Services;
+using ZenGear.Services.Audit.ActivityLog;
 using ZenGear.Services.Identity.Access.AccessCache;
 using ZenGear.Services.Identity.Permissions;
 using ZenGear.Services.Identity.StaffAccounts;
@@ -38,6 +39,9 @@ builder.Services.AddSingleton<SecurityLog>();
 builder.Services.AddZenGearServices(builder.Configuration);
 if (!BuildTimeDocumentGeneration.IsActive)
 {
+    // Hosted services start in this order: the partitions of activity_events exist before the permission sync records
+    // its events (DEC-134 (3), R-SEC-17).
+    builder.Services.AddHostedService<ActivityPartitionJob>();
     builder.Services.AddHostedService<PermissionSyncJob>();
     builder.Services.AddHostedService<AccessBumpRetryJob>();
 

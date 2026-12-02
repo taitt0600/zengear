@@ -128,8 +128,11 @@ public sealed class AuditLogInterceptor(AuditActor actor) : SaveChangesIntercept
     public override Task SaveChangesCanceledAsync(DbContextEventData eventData,
         CancellationToken cancellationToken = default) => AbandonAsync();
 
-    /// <summary>The W3C trace id of the current activity, the TraceId the application log writes; null outside one.</summary>
-    private static Guid? CorrelationId() =>
+    /// <summary>
+    /// The W3C trace id of the current activity, the TraceId the application log writes; null outside one. Also the
+    /// request id of the activity log (<c>ActivityRecordService</c>), so both histories name a request the same way.
+    /// </summary>
+    internal static Guid? CorrelationId() =>
         Activity.Current is { } activity && activity.TraceId != default
             ? Guid.ParseExact(activity.TraceId.ToHexString(), "N")
             : null;

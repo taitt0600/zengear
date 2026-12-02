@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using ZenGear.Api.Extensions;
 using ZenGear.Api.Logging;
 using ZenGear.Data.Externals.Auth;
 using ZenGear.Data.Externals.Redis;
+using ZenGear.Services.Audit.ActivityLog;
 using ZenGear.Services.Identity.Account;
 using ZenGear.Services.Identity.StaffAccounts;
 
@@ -41,8 +43,14 @@ public class ZenGearApiFactory(string environment = AuthenticationSetup.TestingE
     /// <summary>Log entries of the staff services (Serilog replaces the logger factory, so they are captured by type).</summary>
     public InMemoryLoggerProvider StaffLogs { get; } = new();
 
+    /// <summary>Log entries of the maintenance of the activity log partitions.</summary>
+    public InMemoryLoggerProvider ActivityLogs { get; } = new();
+
     /// <summary>Log entries of the Redis connection.</summary>
     public InMemoryLoggerProvider RedisLogs { get; } = new();
+
+    /// <summary>The hosted services the API registers, in its order, before this factory removes any.</summary>
+    public IReadOnlyList<Type> HostedServiceOrder { get; private set; } = [];
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -56,6 +64,15 @@ public class ZenGearApiFactory(string environment = AuthenticationSetup.TestingE
 
         builder.ConfigureTestServices(services =>
         {
+            // The order the API registers its hosted services in, read before the partition job is removed: its real
+            // clock would drop the partitions the fake clock's events need (PostgresContainer creates them).
+            var hosted = services.Where(d => d.ServiceType == typeof(IHostedService)).ToList();
+            HostedServiceOrder = [.. hosted.Select(d => d.ImplementationType).OfType<Type>()];
+            foreach (var job in hosted.Where(d => d.ImplementationType == typeof(ActivityPartitionJob)))
+            {
+                services.Remove(job);
+            }
+
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Time);
             services.RemoveAll<SecurityLog>();
@@ -69,6 +86,8 @@ public class ZenGearApiFactory(string environment = AuthenticationSetup.TestingE
             services.AddSingleton<ILogger<StaffStatusService>>(new Logger<StaffStatusService>(staffLogs));
             services.AddSingleton<ILogger<StaffApprovalService>>(new Logger<StaffApprovalService>(staffLogs));
             services.AddSingleton<ILogger<StaffAuthCompensation>>(new Logger<StaffAuthCompensation>(staffLogs));
+            services.AddSingleton<ILogger<ActivityPartitionService>>(
+                new Logger<ActivityPartitionService>(LoggerFactory.Create(logging => logging.AddProvider(ActivityLogs))));
             services.AddSingleton<ILogger<RedisConnection>>(
                 new Logger<RedisConnection>(LoggerFactory.Create(logging => logging.AddProvider(RedisLogs))));
             services.AddControllers().AddApplicationPart(typeof(ZenGearApiFactory).Assembly);

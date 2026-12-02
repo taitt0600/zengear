@@ -51,6 +51,18 @@ public class BootstrapAdminCommandTests : IntegrationTestBase
     }
 
     [Test]
+    public async Task R_SEC_17_the_first_admin_is_recorded_as_created_by_the_system()
+    {
+        await TestRoles.InsertAsync("Admin", isSystemRole: true);
+
+        var (exitCode, _) = await RunAsync("bootstrap-admin", "--name", Name, "--joined-date", "2026-01-05");
+
+        exitCode.ShouldBe(BootstrapAdminCommand.Succeeded);
+        var row = await AdminRowAsync();
+        (await TestActivity.RowsAsync()).ShouldBe([new ActivityRow("staff.created", "staff", null, "user", row.UserId, null)]);
+    }
+
+    [Test]
     public async Task R_USR_24_the_joined_date_defaults_to_today_in_vietnam()
     {
         await TestRoles.InsertAsync("Admin", isSystemRole: true);

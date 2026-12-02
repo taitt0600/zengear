@@ -2,7 +2,9 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ZenGear.Data;
+using ZenGear.Data.Entities.Audit.Enums;
 using ZenGear.Data.Externals.Auth;
+using ZenGear.Services.Audit.ActivityLog;
 using ZenGear.Services.Common;
 using ZenGear.Services.Identity.Access;
 
@@ -14,6 +16,7 @@ public sealed class CurrentUserService(
     IAuthProvider auth,
     IValidator<CurrentUserUpdateRequest> updateValidator,
     IValidator<CurrentUserPasswordChangeRequest> passwordValidator,
+    ActivityRecordService activity,
     IClock clock,
     ILogger<CurrentUserService> logger)
 {
@@ -42,7 +45,10 @@ public sealed class CurrentUserService(
             [.. permissionKeys.Order(StringComparer.Ordinal)], user.Version);
     }
 
-    /// <summary>Changes the display name of the signed-in user, staff or customer (R-USR-04).</summary>
+    /// <summary>
+    /// Changes the display name of the signed-in user, staff or customer (R-USR-04). A staff account that changed its
+    /// name records <c>account.name_changed</c> in the same save (R-SEC-17); a customer records nothing (DEC-158 (2)).
+    /// </summary>
     /// <param name="permissionKeys">As for <see cref="GetAsync"/>.</param>
     /// <param name="expectedVersion">The <c>If-Match</c> version; null for <c>If-Match: *</c>.</param>
     /// <exception cref="DbUpdateConcurrencyException">The account changed since <paramref name="expectedVersion"/>.</exception>
@@ -64,6 +70,12 @@ public sealed class CurrentUserService(
         }
 
         user.Rename(request.Name!, userId, clock.UtcNow);
+        if (db.Entry(user).Property(u => u.Name).IsModified
+            && await db.StaffProfiles.AnyAsync(p => p.UserId == userId, cancellationToken))
+        {
+            activity.Record(ActivityAction.AccountNameChanged, userId, ActivityTargetType.User, userId);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         return await GetAsync(userId, permissionKeys, cancellationToken);
     }
@@ -96,6 +108,7 @@ public sealed class CurrentUserService(
         // password while the flag and the sessions stay as they were.
         await auth.ChangePasswordAsync(uid, request.NewPassword!, CancellationToken.None);
         profile.PasswordChanged(userId, now);
+        activity.Record(ActivityAction.AccountPasswordChanged, userId, ActivityTargetType.User, userId);
         await db.SaveChangesAsync(CancellationToken.None);
         await auth.RevokeSessionsAsync(uid, CancellationToken.None);
 

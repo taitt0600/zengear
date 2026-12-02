@@ -2,19 +2,25 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using ZenGear.Data;
+using ZenGear.Data.Entities.Audit.Enums;
 using ZenGear.Data.Entities.Identity;
 using ZenGear.Data.Entities.Identity.Enums;
 using ZenGear.Data.Externals.Auth;
+using ZenGear.Services.Audit.ActivityLog;
 using ZenGear.Services.Common;
 using ZenGear.Services.Identity.Permissions;
 
 namespace ZenGear.Services.Identity.StaffAccounts;
 
-/// <summary>Disables and restores staff accounts (STF-02, UC-006).</summary>
+/// <summary>
+/// Disables and restores staff accounts (STF-02, UC-006). A change of status records <c>staff.disabled</c> or
+/// <c>staff.restored</c> in its save (R-SEC-17); a repeated disable or the restore of an ACTIVE account records nothing.
+/// </summary>
 public sealed class StaffStatusService(
     ZenGearDbContext db,
     IAuthProvider auth,
     StaffService staff,
+    ActivityRecordService activity,
     IClock clock,
     ILogger<StaffStatusService> logger)
 {
@@ -72,7 +78,12 @@ public sealed class StaffStatusService(
 
         // From the save on the request token is no longer used: a client that disconnects during the commit could
         // otherwise leave the account DISABLED with its sessions alive and no 500 telling it to repeat.
+        var wasActive = user.Status == UserStatus.Active;
         user.Disable(request.LeftDate, actorId, clock.UtcNow);
+        if (wasActive)
+        {
+            activity.Record(ActivityAction.StaffDisabled, actorId, ActivityTargetType.User, id);
+        }
 
         // staff_profiles has no version: when the profile changes, the users row is written too, so its version makes a
         // concurrent restore conflict instead of leaving an ACTIVE account with a left date.
@@ -135,6 +146,11 @@ public sealed class StaffStatusService(
         }
 
         await EnsureManageableAsync(id, actorId, cancellationToken);
+
+        if (user.Status == UserStatus.Disabled)
+        {
+            activity.Record(ActivityAction.StaffRestored, actorId, ActivityTargetType.User, id);
+        }
 
         user.Restore(actorId, clock.UtcNow);
         await db.SaveChangesAsync(cancellationToken);

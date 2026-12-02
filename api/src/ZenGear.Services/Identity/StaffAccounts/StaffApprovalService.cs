@@ -2,9 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using ZenGear.Data;
+using ZenGear.Data.Entities.Audit.Enums;
 using ZenGear.Data.Entities.Identity;
 using ZenGear.Data.Entities.Identity.Enums;
 using ZenGear.Data.Externals.Auth;
+using ZenGear.Services.Audit.ActivityLog;
 using ZenGear.Services.Common;
 
 namespace ZenGear.Services.Identity.StaffAccounts;
@@ -13,13 +15,15 @@ namespace ZenGear.Services.Identity.StaffAccounts;
 /// Approves, rejects and withdraws PENDING staff accounts (STF-09, UC-140, R-USR-17, DEC-128 (3), DEC-140). Each action
 /// runs in one transaction that first locks the account's row, so two actions on one account run one after the other;
 /// each refusal changes nothing. The checks, in order: the account exists (null), it is PENDING (409), it is the version
-/// the caller saw (412, DEC-140 (2)), then the rules of the action.
+/// the caller saw (412, DEC-140 (2)), then the rules of the action. Each action that succeeds records its event in its
+/// transaction (<c>staff.approved</c>, <c>staff.rejected</c>, <c>staff.withdrawn</c>, R-SEC-17, DEC-158 (4)).
 /// </summary>
 public sealed class StaffApprovalService(
     ZenGearDbContext db,
     IAuthProvider auth,
     StaffService staff,
     StaffAuthCompensation compensation,
+    ActivityRecordService activity,
     IClock clock,
     ILogger<StaffApprovalService> logger)
 {
@@ -74,6 +78,7 @@ public sealed class StaffApprovalService(
         }
 
         user.Approve(account.Uid, actorId, clock.UtcNow);
+        activity.Record(ActivityAction.StaffApproved, actorId, ActivityTargetType.User, id);
         try
         {
             await db.SaveChangesAsync(CancellationToken.None);
@@ -108,6 +113,7 @@ public sealed class StaffApprovalService(
         }
 
         await EnsureApproverAsync(user, actorId, cancellationToken);
+        activity.Record(ActivityAction.StaffRejected, actorId, ActivityTargetType.User, id);
         await DeleteAsync(user, transaction);
         logger.LogInformation("Staff account {UserId} rejected by {ActorId}", id, actorId);
         return true;
@@ -134,6 +140,7 @@ public sealed class StaffApprovalService(
             throw new BusinessRuleException("R-USR-17", "not-account-creator");
         }
 
+        activity.Record(ActivityAction.StaffWithdrawn, actorId, ActivityTargetType.User, id);
         await DeleteAsync(user, transaction);
         logger.LogInformation("Staff account {UserId} withdrawn by {ActorId}", id, actorId);
         return true;

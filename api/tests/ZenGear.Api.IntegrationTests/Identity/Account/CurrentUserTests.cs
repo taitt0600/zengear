@@ -259,6 +259,46 @@ public class CurrentUserTests : IntegrationTestBase
     }
 
     [Test]
+    public async Task R_SEC_17_a_staff_rename_and_a_password_change_record_one_event_each_on_the_account()
+    {
+        var staffId = await TestUsers.InsertAsync("uid-staff-2");
+        Auth.AddWithUid("uid-staff-2", "uid-staff-2@zengear.test", "old-password-1");
+
+        (await RenameAsync("uid-staff-2", new { name = "Trần Thị Bình" }, await ETagAsync("uid-staff-2")))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await RenameAsync("uid-staff-2", new { name = "Trần Thị Bình" }, "*")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await ChangePasswordAsync(Token("uid-staff-2"), "a-brand-new-password")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // The same name again changes nothing and records nothing.
+        (await TestActivity.RowsAsync()).ShouldBe(
+        [
+            new ActivityRow("account.name_changed", "account", staffId, "user", staffId, null),
+            new ActivityRow("account.password_changed", "account", staffId, "user", staffId, null),
+        ], ignoreOrder: true);
+    }
+
+    [Test]
+    public async Task R_SEC_17_a_customer_rename_and_sign_in_record_nothing()
+    {
+        await TestUsers.InsertAsync(CustomerUid, isStaff: false);
+
+        (await RenameAsync(CustomerUid, new { name = "Lê Văn Cường" }, await ETagAsync(CustomerUid)))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await TestActivity.RowsAsync("auth.sign_in", "account.name_changed")).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task R_SEC_17_a_failed_password_change_records_nothing()
+    {
+        Auth.FailChangePassword = true;
+
+        (await ChangePasswordAsync(Token(StaffUid), NewPassword)).StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+
+        (await TestActivity.RowsAsync()).ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task R_USR_04_firebase_failure_keeps_the_flag()
     {
         Auth.FailChangePassword = true;

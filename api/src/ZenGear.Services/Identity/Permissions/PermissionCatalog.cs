@@ -34,6 +34,7 @@ public sealed class PermissionCatalog : IPermissionCatalog
         new(PermissionKeys.StaffDisable, "Disable and restore staff accounts"),
         // DEC-128 (1): only the Admin by default (system roles hold the whole catalog); the Admin may grant it to a role.
         new(PermissionKeys.StaffApprove, "Approve or reject staff accounts created by someone else"),
+        new(PermissionKeys.StaffActivityRead, "View the activity of staff accounts"),
         new(PermissionKeys.BusinessLocationUpdate, "Edit the business location: address, hotline, opening hours"),
         new(PermissionKeys.BrandRead, "View brands"),
         new(PermissionKeys.BrandCreate, "Create brands"),
@@ -64,9 +65,10 @@ public sealed class PermissionCatalog : IPermissionCatalog
         // R-TX-11 still refuses the Store Manager disabling an Admin account.
         // PRD-02, the owner's decision: a Store Manager manages the brands (A02, DEC-013).
         // PRD-03, the owner's decision: a Store Manager manages the product series (UC-012, UC-013, DEC-013).
+        // STF-13, DEC-134 (2): a Store Manager reads the activity of the staff accounts it manages.
         // The default manageable sets of Store Manager and IT Support are in api/seed/01_roles.sql (R-SEC-12, DEC-129).
         new(StoreManager, IsSystemRole: false,
-            [PermissionKeys.StaffRead, PermissionKeys.StaffDisable, PermissionKeys.BrandRead, PermissionKeys.BrandCreate,
+            [PermissionKeys.StaffRead, PermissionKeys.StaffDisable, PermissionKeys.StaffActivityRead, PermissionKeys.BrandRead, PermissionKeys.BrandCreate,
                 PermissionKeys.BrandUpdate, PermissionKeys.ProductSeriesRead, PermissionKeys.ProductSeriesCreate,
                 PermissionKeys.ProductSeriesUpdate]),
         new(SalesConsultant, IsSystemRole: false, []),

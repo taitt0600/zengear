@@ -21,6 +21,9 @@ public static class PermissionKeys
     /// </summary>
     public const string StaffApprove = "staff.approve";
 
+    /// <summary>Read the activity of a staff account in the caller's manageable scope (STF-13, R-SEC-17, DEC-134 (2)).</summary>
+    public const string StaffActivityRead = "staff.activity.read";
+
     /// <summary>Read the edit form of the business location and change it (LOC-01).</summary>
     public const string BusinessLocationUpdate = "business_location.update";
 
