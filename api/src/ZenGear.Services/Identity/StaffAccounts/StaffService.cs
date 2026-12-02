@@ -227,6 +227,19 @@ public sealed class StaffService(
     }
 
     /// <summary>
+    /// Every role of an account, <paramref name="roleIds"/>, is in the manageable set of <paramref name="actorId"/>
+    /// (R-SEC-12); 409 <c>account-out-of-scope</c> otherwise. The one check of the operations on an existing account.
+    /// </summary>
+    internal async Task EnsureManagesRolesOfAccountAsync(Guid actorId, IEnumerable<Guid> roleIds,
+        CancellationToken cancellationToken)
+    {
+        if (!(await ManageableRolesOfAsync(actorId, cancellationToken)).Covers(roleIds))
+        {
+            throw new BusinessRuleException("R-SEC-12", "account-out-of-scope");
+        }
+    }
+
+    /// <summary>
     /// One page of the staff roles <paramref name="actorId"/> may give a new account (R-SEC-12, R-USR-01), by name.
     /// </summary>
     public async Task<PagedDto<StaffRoleDto>> ListAssignableRolesAsync(Guid actorId, PageRequest page,
