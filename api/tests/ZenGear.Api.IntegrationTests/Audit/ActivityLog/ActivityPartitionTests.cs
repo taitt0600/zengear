@@ -38,6 +38,40 @@ public class ActivityPartitionTests : IntegrationTestBase
     }
 
     [Test]
+    public async Task R_SEC_17_the_function_ignores_the_date_style_and_time_zone_of_its_caller()
+    {
+        await using var connection = await TestRoles.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        var month = await CurrentMonthAsync(connection);
+        var old = await CreatePartitionAsync(connection, month.AddMonths(-25));
+        var kept = await CreatePartitionAsync(connection, month.AddMonths(-24));
+        var next = NameOf(month.AddMonths(1));
+        await ExecuteAsync(connection, $"DROP TABLE IF EXISTS {next}");
+        // A caller whose dates read day first, in a zone 14 hours ahead of UTC.
+        await ExecuteAsync(connection, "SET LOCAL DateStyle = 'SQL, DMY'; SET LOCAL TimeZone = 'Pacific/Kiritimati'");
+
+        await ExecuteAsync(connection, "SELECT fn_activity_events_partitions()");
+
+        (await ExistsAsync(connection, old)).ShouldBeFalse();
+        (await ExistsAsync(connection, kept)).ShouldBeTrue();
+        await ExecuteAsync(connection, "SET LOCAL DateStyle = 'ISO, YMD'; SET LOCAL TimeZone = 'UTC'");
+        var from = month.AddMonths(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var to = month.AddMonths(2).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        (await BoundAsync(connection, next)).ShouldBe($"FOR VALUES FROM ('{from} 00:00:00+00') TO ('{to} 00:00:00+00')");
+        await transaction.RollbackAsync();
+    }
+
+    [Test]
+    public async Task R_SEC_17_the_function_searches_temporary_objects_last()
+    {
+        await using var connection = await TestRoles.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT array_to_string(proconfig, ';') FROM pg_proc WHERE proname = 'fn_activity_events_partitions'", connection);
+
+        ((string)(await command.ExecuteScalarAsync())!).ShouldBe("search_path=public, pg_temp");
+    }
+
+    [Test]
     public async Task R_SEC_17_the_application_roles_hold_no_privilege_on_a_partition()
     {
         await using var connection = await TestRoles.OpenAsync();
@@ -151,6 +185,14 @@ public class ActivityPartitionTests : IntegrationTestBase
         await ExecuteAsync(connection,
             $"CREATE TABLE IF NOT EXISTS {name} PARTITION OF activity_events FOR VALUES FROM ('{from} 00:00+00') TO ('{to} 00:00+00')");
         return name;
+    }
+
+    private static async Task<string> BoundAsync(NpgsqlConnection connection, string name)
+    {
+        await using var command = new NpgsqlCommand(
+            "SELECT pg_get_expr(relpartbound, oid) FROM pg_class WHERE relname = @name", connection);
+        command.Parameters.AddWithValue("name", name);
+        return (string)(await command.ExecuteScalarAsync())!;
     }
 
     private static async Task<bool> ExistsAsync(NpgsqlConnection connection, string name)
