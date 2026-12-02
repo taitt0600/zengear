@@ -8,7 +8,8 @@ import {
 // The filters of the activity card of SCR-STF-03 (STF-13, DEC-134 (2), DEC-158): days of Vietnam (`yyyy-MM-dd`) in the
 // URL, so that a link keeps them, and instants in the request; the API checks them again (R-SEC-17).
 
-export const ACTIVITY_PAGE_SIZE = 50
+/** The events of one page, the API's default (DEC-134 (2)). */
+const ACTIVITY_PAGE_SIZE = 50
 /** The longest range one search covers, both ends included (DEC-134 (2)). */
 export const MAX_RANGE_DAYS = 92
 const DEFAULT_RANGE_DAYS = 30
