@@ -162,10 +162,7 @@ public sealed class StaffStatusService(
     private async Task EnsureManageableAsync(Guid id, Guid actorId, CancellationToken cancellationToken)
     {
         var roleIds = await db.UserRoles.Where(ur => ur.UserId == id).Select(ur => ur.RoleId).ToListAsync(cancellationToken);
-        if (!(await staff.ManageableRolesOfAsync(actorId, cancellationToken)).Covers(roleIds))
-        {
-            throw new BusinessRuleException("R-SEC-12", "account-out-of-scope");
-        }
+        await staff.EnsureManagesRolesOfAccountAsync(actorId, roleIds, cancellationToken);
     }
 
     private Task<User?> FindStaffAsync(Guid id, CancellationToken cancellationToken) =>

@@ -180,11 +180,7 @@ public sealed class StaffApprovalService(
             throw new BusinessRuleException("R-USR-17", "own-account-request-not-approvable");
         }
 
-        var roleIds = user.UserRoles.Select(ur => ur.RoleId).ToList();
-        if (!(await staff.ManageableRolesOfAsync(actorId, cancellationToken)).Covers(roleIds))
-        {
-            throw new BusinessRuleException("R-SEC-12", "account-out-of-scope");
-        }
+        await staff.EnsureManagesRolesOfAccountAsync(actorId, user.UserRoles.Select(ur => ur.RoleId), cancellationToken);
     }
 
     /// <summary>
