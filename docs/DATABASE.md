@@ -19,14 +19,14 @@ Based on [PostgreSQL Wiki — Don't Do This](https://wiki.postgresql.org/wiki/Do
 | CHECK constraint | Only for invariants within one row |
 | Audit columns | Editable tables: `created_by`, `created_at`, `updated_by`, `updated_at`; append-only tables: `created_by`, `created_at`; rows maintained by the system or created inside a parent aggregate: `created_at` (+ `updated_by`, `updated_at` when editable); reference data: none; `*_by` is a plain `uuid` without FK |
 | Relationships | `>` required many-to-one, `>?` optional many-to-one, `-?` optional one-to-one; many-to-many through a junction table (DBML v2 syntax) |
-| Polymorphic reference | `*_type` + `*_id` without FK only where the set of target tables is large or open: `audit_logs` (any table), stock ledger sources (9 document types), cash voucher sources; the owning aggregate validates the reference and a reconciliation query finds orphans. A small fixed set of parents uses an exclusive arc instead: one nullable FK per parent and `CHECK (num_nonnulls(...) = 1)` (`status_history`, `attachments`, `notifications`) |
+| Polymorphic reference | `*_type` + `*_id` without FK only where the set of target tables is large or open: `audit_logs` (any table), `activity_events` (the target of an action: a user or a role, a set each feature extends, DEC-134), stock ledger sources (9 document types), cash voucher sources; the owning aggregate validates the reference and a reconciliation query finds orphans. A small fixed set of parents uses an exclusive arc instead: one nullable FK per parent and `CHECK (num_nonnulls(...) = 1)` (`status_history`, `attachments`, `notifications`) |
 | Concurrency | Optimistic via PostgreSQL `xmin` as the EF Core concurrency token (no version column); row locks (`FOR UPDATE`) for cross-row checks |
 | Indexes | Every FK column is indexed; composite indexes follow real queries |
 | Derived columns (R-DB-09) | A column that can be derived through a parent row must match that parent, enforced by a composite FK to `UNIQUE (id, column)` of the parent (`MATCH SIMPLE`: not checked while a column is NULL): `products (series_id, brand_id)`, `product_images (sku_id, product_id)`, `addresses` and `business_locations (ward_id, province_id)`, `addresses (province_id, country_id)`, `e_invoices` and `order_payments (return_id, order_id)`, `purchase_returns`, `supplier_payments` and `serial_units (purchase_order_id, supplier_id)`, `voucher_usages (voucher_code_id, voucher_id)` and `(order_id, customer_id)`, `return_items` and `warranty_requests (order_item_serial_id, order_item_id)`, `stock_adjustments (serial_unit_id, sku_id)`. `voucher_usages.voucher_id` against `orders.voucher_id` is checked by a reconciliation query, because `orders.voucher_id` is added in Phase 3 |
 | Document numbers (R-TX-08) | The daily sequence number is taken with `INSERT INTO daily_sequences … ON CONFLICT (sequence_key, sequence_date) DO UPDATE SET last_value = last_value + 1 RETURNING last_value` inside the transaction that creates the document: no duplicates, no retries, no gap on rollback; the date is in Asia/Ho_Chi_Minh; the UNIQUE code is the last safety net |
 | Fillfactor | 90 on tables updated in place at every sale (`product_skus`, `stock_balances`) so updates stay on the same page (HOT update); all other tables keep the default 100; checked by `zengear_07_schema_check.sql` |
-| Database roles | The application never connects as the schema owner. `zengear_app` (API): read and write business tables; only `SELECT`, `INSERT` on append-only tables (`audit_logs`, `stock_ledger_entries`, `status_history`, `supplier_payments`); no `DELETE` on `notifications`. `zengear_jobs` (background jobs): as `zengear_app` plus `DELETE` on `notifications`. `zengear_readonly` (reports, reconciliation): `SELECT` only. Personal values in `audit_logs` are erased only through `fn_audit_erase_values`. Grants are in `zengear_08_roles.sql` |
-| Personal data | Columns holding personal data: `users` (`name`, `email`, `phone`), `customer_profiles` (`gender`, `date_of_birth`, `internal_note`), `staff_profiles` (`work_phone`, `username`: built from the name), `addresses` (`recipient_name`, `phone`, `address_detail`), `orders` (`recipient_name`, `contact_phone`), `order_shipping_details` (address columns), `order_invoice_details` (`company_name`, `tax_code`, `address`, `email` — a household-business buyer is a person, `tax_code` holds the 12-digit personal ID), `cash_vouchers.counterparty_name`, `notifications.payload`, `audit_logs` (`old_values`, `new_values`). Anonymization (R-USR-09) clears users, profiles, addresses, notification payloads and audit values; order, shipping and invoice snapshots are kept as sales documents. A new column with personal data is added to this list in the same change |
+| Database roles | The application never connects as the schema owner. `zengear_app` (API): read and write business tables; only `SELECT`, `INSERT` on append-only tables (`audit_logs`, `activity_events`, `stock_ledger_entries`, `status_history`, `supplier_payments`); no `DELETE` on `notifications`. `zengear_jobs` (background jobs): as `zengear_app` plus `DELETE` on `notifications`. `zengear_readonly` (reports, reconciliation): `SELECT` only. Personal values in `audit_logs` are erased only through `fn_audit_erase_values`. The monthly partitions of `activity_events` are created and dropped only through `fn_activity_events_partitions` (`SECURITY DEFINER`, `EXECUTE` to `zengear_app` and `zengear_jobs`), and the three roles hold no privilege on a partition, so rows are read and added only through the parent. Grants are in `zengear_08_roles.sql` |
+| Personal data | Columns holding personal data: `users` (`name`, `email`, `phone`), `customer_profiles` (`gender`, `date_of_birth`, `internal_note`), `staff_profiles` (`work_phone`, `username`: built from the name), `addresses` (`recipient_name`, `phone`, `address_detail`), `orders` (`recipient_name`, `contact_phone`), `order_shipping_details` (address columns), `order_invoice_details` (`company_name`, `tax_code`, `address`, `email` — a household-business buyer is a person, `tax_code` holds the 12-digit personal ID), `cash_vouchers.counterparty_name`, `notifications.payload`, `audit_logs` (`old_values`, `new_values`). `activity_events` holds none: ids, codes and the name of a deleted role only (R-SEC-17). Anonymization (R-USR-09) clears users, profiles, addresses, notification payloads and audit values; order, shipping and invoice snapshots are kept as sales documents. A new column with personal data is added to this list in the same change |
 | Reconciliation (R-REC-01 … R-REC-11) | Denormalized values (`sold_count`, `used_count`, stock quantities, received quantities, ledger running balance, average cost, return and refund totals) and polymorphic ledger sources are checked nightly by `zengear_06_reconciliation.sql`; the job reports differences and never corrects them. The rule of each value is in its column description (Database Definition) and in the header of the file |
 
 ## Entity Relationship Diagram
@@ -2035,6 +2035,24 @@ Table audit_logs {
   }
 }
 
+Table activity_events {
+  id uuid [not null, default: `uuidv7()`]
+  occurred_at timestamptz [not null, default: `now()`, note: 'partition key: one partition per UTC month, dropped after 2 years (DEC-134 (3))']
+  actor_user_id uuid [null, note: 'staff account that acted; NULL: the system (R-SEC-17)']
+  action varchar(64) [not null, note: 'ActivityCatalog: auth.sign_in | account.name_changed | account.password_changed | staff.created | staff.approved | staff.rejected | staff.withdrawn | staff.disabled | staff.restored | role.created | role.updated | role.deleted; each feature adds its own (DEC-134, DEC-158 (4))']
+  area varchar(32) [not null, note: 'group of the action: auth | account | staff | role (DEC-158 (4))']
+  target_type varchar(32) [null, note: 'user | role; NULL when the action has no target (auth.sign_in)']
+  target_id uuid [null]
+  request_id uuid [null, note: 'W3C trace id of the request, as audit_logs.correlation_id; NULL outside a request']
+  metadata jsonb [null, note: 'never a personal value; role.deleted: the name of the role']
+
+  indexes {
+    (id, occurred_at) [pk]
+    (actor_user_id, occurred_at, id) [note: 'occurred_at DESC']
+    (target_id, occurred_at, id) [note: 'occurred_at DESC']
+  }
+}
+
 Ref: orders.voucher_id >? vouchers.id [delete: restrict]
 Ref: orders.sales_staff_id >? users.id [delete: restrict]
 
@@ -2099,6 +2117,7 @@ TableGroup phase1_store [note: 'Phase 1 — Store (in-store sales)'] {
   attachments
   notifications
   audit_logs
+  activity_events
 }
 
 TableGroup phase2_online [note: 'Phase 2 — Online sales'] {
@@ -3084,6 +3103,26 @@ Field-level change history.
 | correlation_id | W3C trace id of the request, same TraceId as in the application log | `9f8e7d6c-...`, NULL |
 | changed_by | Who made the change | `a1b2c3d4-...`, NULL |
 | changed_at | Change time | 2026-02-15 09:00:00 |
+
+#### activity_events
+
+Activity log of staff accounts and the system (STF-13, R-SEC-17, DEC-134, DEC-158): append-only, one row per
+operation of `ActivityCatalog`, written in the transaction of the operation; not audited (R-AUD-01). Partitioned by
+range of `occurred_at`, one partition `activity_events_YYYY_MM` per UTC month; `fn_activity_events_partitions()`
+creates the current and the next month and drops the partitions whose upper bound is 2 years old or more, called by the
+migration and by a daily job.
+
+| Column | Description | Sample Data |
+|---|---|---|
+| id | Primary key with `occurred_at` | `0193a1b2-...` |
+| occurred_at | When the operation happened (the clock of the API) | 2026-11-13 02:05:00+00 |
+| actor_user_id | Staff account that acted, no FK (a rejected PENDING account is deleted); NULL for the system | `a1b2c3d4-...`, NULL |
+| action | Code of the action in `ActivityCatalog` | staff.disabled, auth.sign_in |
+| area | Group of the action, for the filter of SCR-STF-03 | staff, auth |
+| target_type | Kind of the target — polymorphic, no FK | user, role, NULL |
+| target_id | Id of the target | `b8c9d0e1-...`, NULL |
+| request_id | W3C trace id of the request, same TraceId as in the application log | `9f8e7d6c-...`, NULL |
+| metadata | Values that keep the row readable later, never personal | `{"roleName": "Thu ngân ca tối"}`, NULL |
 
 ### Phase 2: Online sales
 

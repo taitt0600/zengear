@@ -48,6 +48,8 @@ public class ZenGearDbContext : DbContext
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    public DbSet<ActivityEvent> ActivityEvents => Set<ActivityEvent>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ZenGearDbContext).Assembly);

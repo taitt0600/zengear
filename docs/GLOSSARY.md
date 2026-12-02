@@ -87,6 +87,7 @@ Class names are singular PascalCase in `ZenGear.Data/Entities/<Area>`; table nam
 | Lịch sử trạng thái | `StatusHistory` | `status_history` | Audit |
 | Ảnh/video bằng chứng | `Attachment` | `attachments` | Audit |
 | Nhật ký thay đổi (audit) | `AuditLog` | `audit_logs` | Audit |
+| Hoạt động (sự kiện hoạt động của tài khoản) | `ActivityEvent` | `activity_events` | Audit |
 
 ## Value sets
 

@@ -72,10 +72,10 @@ Folders inside the three projects follow [Folder structure](#folder-structure); 
 | `Promotions` | `vouchers`, `voucher_codes`, `voucher_targets`, `voucher_usages` |
 | `Notifications` | `notifications` |
 | `Imports` | `import_jobs` |
-| `Audit` | `status_history`, `attachments`, `audit_logs` |
+| `Audit` | `status_history`, `attachments`, `audit_logs`, `activity_events` |
 | `Reporting` | none: read queries only |
 
-`Audit` tables are written through shared services called by the owning service in the same transaction: status changes (`status_history`, R-HIS-01), evidence files (`attachments`, R-ATT-01) and the EF Core audit interceptor (`audit_logs`, R-AUD-01).
+`Audit` tables are written through shared services called by the owning service in the same transaction: status changes (`status_history`, R-HIS-01), evidence files (`attachments`, R-ATT-01), the EF Core audit interceptor (`audit_logs`, R-AUD-01) and the activity log (`activity_events`, R-SEC-17, DEC-158 (1)).
 
 `Locations` is upstream (DEC-106): the website, receipts, emails and other areas read the business location, so its services read `Geography` and depend on no other area; `ZenGear.ArchitectureTests` checks it.
 
@@ -146,7 +146,7 @@ Where a name still decides the folder:
 | security log, log masking (`SecurityLog`, `SensitivePropertyMasker`) | `ZenGear.Api/Logging` |
 | environment and pipeline set-up that is not a `*Setup` (`BuildTimeDocumentGeneration`, `AudienceRoutePrefixConvention`), a one-off command of the host (`bootstrap-admin`, DEC-096) | `ZenGear.Api/Hosting` |
 | requests and DTOs shared by every list endpoint (`PageRequest`, `PagedDto<T>`: list endpoints return `PagedDto<T>`, never a page DTO per entity; a generic DTO lives only there), and their validators | `ZenGear.Services/Common/Models`, `ZenGear.Services/Common/Validators` |
-| `PagedQuery`: the paging of every list endpoint, an ordered query to `PagedDto<T>` (DEC-109); a static class for the list endpoints of every area, not a `*Query` class of rule 5 | `ZenGear.Services/Common` |
+| `PagedQuery`: the paging of every list endpoint, an ordered query to `PagedDto<T>` (DEC-109); a static class for the list endpoints of every area, not a `*Query` class of rule 5. One exception: the activity search pages by cursor (DEC-134 (2)) | `ZenGear.Services/Common` |
 | every other type of an area: `*Service`, `*Query`, `*Job`, `*Request`, `*Dto`, `*Validator` (the FluentValidation validator of one request; other checks are named after what they check), enums and records | `ZenGear.Services/<Area>/<Module>`, or the mechanism folder it belongs to |
 | `*Utility`: static, pure (values in, values out; no framework, database or DI), used by two or more areas; a pure function of one area is a static class of that area named after what it computes (`AverageCostCalculator`) | `ZenGear.Services/Common/Utilities` |
 | entity | `ZenGear.Data/Entities/<Area>` |
@@ -213,12 +213,15 @@ Every rule has at least one test whose name starts with its ID (`R_INV_01_...`).
 
 A job is a `*Job` class in the module that owns what it changes (`OrderExpiryJob` in a module of `Sales`, `NotificationSenderJob` of `Notifications`, `EInvoiceIssuingJob` of `Invoicing`, `NightlyReconciliationJob` of `Reporting`), or in the mechanism folder it serves (`Identity/Access/AccessCache/AccessBumpRetryJob`). `ZenGear.Api` registers every job. A job only orchestrates: it takes the lock, loops and calls the service of its area; business rules stay in that service, and rule 4 applies to jobs as to services.
 
-Periodic jobs are a `BackgroundService` with a `PeriodicTimer`: pending order expiry, notification sender, e-invoice issuing, nightly reconciliation (02:00, report only), nightly cleanup. A job takes a PostgreSQL advisory lock (`pg_try_advisory_lock`) so only one API instance runs it at a time; every lock key is declared once in `ZenGear.Services/Common/AdvisoryLockKeys`, so no two jobs share a key.
+Periodic jobs are a `BackgroundService` with a `PeriodicTimer`: pending order expiry, notification sender, e-invoice issuing, nightly reconciliation (02:00, report only), nightly cleanup. A job takes a PostgreSQL advisory lock (`pg_try_advisory_lock`, or `pg_try_advisory_xact_lock` when its run is one transaction, so no session lock stays on a pooled connection) so only one API instance runs it at a time; every lock key is declared once in `ZenGear.Services/Common/AdvisoryLockKeys`, so no two jobs share a key.
 
 Two exceptions:
 
 - `PermissionSyncJob` (`Identity/Permissions`) is a one-shot `IHostedService` at startup. It applies the permission catalog of the code (DEC-095) under a blocking `pg_advisory_xact_lock`, so instances starting together run it one after the other. A failure is logged and the API starts with the grants already stored.
 - `AccessBumpRetryJob` (`Identity/Access/AccessCache`) retries the access cache bumps that failed (see Caching).
+
+`ActivityPartitionJob` (`Audit/ActivityLog`) is periodic (daily) and also runs once in its `StartAsync`, registered
+before `PermissionSyncJob`, so the partition of the current month exists before the permission sync records its events.
 
 ## Caching
 
