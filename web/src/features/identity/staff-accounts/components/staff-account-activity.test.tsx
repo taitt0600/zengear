@@ -99,6 +99,72 @@ describe('the activity card', () => {
     expect(calls(api.fetch)).not.toContain(`POST /api/v1/admin/staff/${ADMIN_ID}/activity/search`)
   })
 
+  it('shows the events in the list of a narrow card too, under the column names of the table', async () => {
+    answer(page([event(1), event(2, { action: 'auth.sign_in', area: 'auth', target: null })]))
+    renderAccount(manager.id, READER)
+
+    const headers = within(await table())
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent)
+    expect(headers).toEqual(['Thời gian', 'Hoạt động', 'Đối tượng', 'Khu vực'])
+    const items = within(
+      within(await card()).getByRole('list', { name: 'Hoạt động của tài khoản' }),
+    ).getAllByRole('listitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Khóa tài khoản · Tài khoản này30/11/2026 10:05 · Nhân viên',
+      'Đăng nhập · —30/11/2026 10:05 · Đăng nhập',
+    ])
+    expect(items[1]).toHaveAttribute('tabindex', '-1')
+    expect(items[1]).toHaveAttribute('data-activity-row', '1')
+    expect(within(await table()).getAllByRole('row')[1]).toHaveAttribute('tabindex', '-1')
+    expect(within(await card()).getByRole('heading', { name: 'Hoạt động' })).toHaveAttribute(
+      'tabindex',
+      '-1',
+    )
+  })
+
+  it('shows rows of Skeleton while the first page loads', async () => {
+    let search: () => void = () => {}
+    api.fetch.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method !== 'POST') return ok(manager)
+      await new Promise<void>((resolve) => (search = resolve))
+      return ok(page([event(1)]))
+    })
+    renderAccount(manager.id, READER)
+
+    const loading = await card()
+    expect(loading.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0)
+    expect(within(loading).queryByRole('table')).not.toBeInTheDocument()
+    search()
+    expect(await table()).toBeInTheDocument()
+    expect((await card()).querySelector('[data-slot="skeleton"]')).toBeNull()
+  })
+
+  it('marks the card busy while the account loads', async () => {
+    api.fetch.mockImplementation(() => new Promise(() => {}))
+    renderAccount(manager.id, READER)
+
+    await waitFor(() =>
+      expect(document.getElementById('activity')).toHaveAttribute('aria-busy', 'true'),
+    )
+  })
+
+  it('opens the filters of a narrow card in a Sheet with its title, description and "Xóa bộ lọc"', async () => {
+    nav.query = 'scope=on'
+    answer(page([event(1)]))
+    renderAccount(manager.id, READER)
+    const user = userEvent.setup()
+
+    await user.click(await within(await card()).findByRole('button', { name: 'Bộ lọc (1)' }))
+
+    const sheet = await screen.findByRole('dialog', { name: 'Lọc hoạt động' })
+    expect(sheet).toHaveAccessibleDescription(
+      'Chọn khoảng thời gian, loại, khu vực và phạm vi hoạt động cần xem.',
+    )
+    await user.click(within(sheet).getByRole('button', { name: 'Xóa bộ lọc' }))
+    expect(nav.replace).toHaveBeenCalledWith('/admin/staff/x', { scroll: false })
+  })
+
   it('is absent, with its link, for a user without staff.activity.read', async () => {
     answer(page([event(1)]))
     renderAccount(manager.id, ['staff.read'])
@@ -206,6 +272,11 @@ describe('the activity card', () => {
       'Không có hoạt động nào trong khoảng đã chọn.',
     )
     expect(empty).toBeVisible()
+    expect(
+      within(await card()).getByText('Thử chọn khoảng thời gian rộng hơn hoặc xóa bộ lọc.'),
+    ).toBeVisible()
+    // The one of the filter row and the one of the Empty.
+    expect(within(await card()).getAllByRole('button', { name: 'Xóa bộ lọc' })).toHaveLength(2)
     await user.click(
       within(await card())
         .getAllByRole('button', { name: 'Xóa bộ lọc' })
