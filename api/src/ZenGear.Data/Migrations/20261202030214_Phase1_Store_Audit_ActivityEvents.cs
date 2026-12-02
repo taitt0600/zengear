@@ -34,7 +34,7 @@ namespace ZenGear.Data.Migrations
             migrationBuilder.Sql(
                 """
                 CREATE OR REPLACE FUNCTION fn_activity_events_partitions() RETURNS void
-                LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+                LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
                 DECLARE
                   v_month date;
                   v_name  text;
@@ -45,8 +45,10 @@ namespace ZenGear.Data.Migrations
                     v_month := (date_trunc('month', now() AT TIME ZONE 'UTC') + make_interval(months => v_offset))::date;
                     v_name := 'activity_events_' || to_char(v_month, 'YYYY_MM');
                     IF to_regclass(v_name) IS NULL THEN
+                      -- The bounds are written as UTC text, so the caller's DateStyle and TimeZone cannot move them.
                       EXECUTE format('CREATE TABLE %I PARTITION OF activity_events FOR VALUES FROM (%L) TO (%L)', v_name,
-                                     v_month::timestamp AT TIME ZONE 'UTC', (v_month + interval '1 month')::timestamp AT TIME ZONE 'UTC');
+                                     to_char(v_month, 'YYYY-MM-DD') || ' 00:00:00+00',
+                                     to_char(v_month + interval '1 month', 'YYYY-MM-DD') || ' 00:00:00+00');
                       FOREACH v_role IN ARRAY ARRAY['zengear_app', 'zengear_jobs', 'zengear_readonly'] LOOP
                         IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = v_role) THEN
                           EXECUTE format('REVOKE ALL ON %I FROM %I', v_name, v_role);
@@ -55,12 +57,14 @@ namespace ZenGear.Data.Migrations
                     END IF;
                   END LOOP;
 
+                  -- A partition's month is read from its name, never from its bound as text, which follows the caller's DateStyle.
                   FOR v_part IN
-                    SELECT c.relname, pg_get_expr(c.relpartbound, c.oid) AS bound
+                    SELECT c.relname
                     FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
-                    WHERE i.inhparent = 'activity_events'::regclass
+                    WHERE i.inhparent = 'activity_events'::regclass AND c.relname ~ '^activity_events_[0-9]{4}_[0-9]{2}$'
                   LOOP
-                    IF substring(v_part.bound FROM 'TO \(''([^'']+)''\)')::timestamptz <= now() - interval '2 years' THEN
+                    IF to_date(right(v_part.relname, 7), 'YYYY_MM') + interval '1 month'
+                       <= (now() AT TIME ZONE 'UTC') - interval '2 years' THEN
                       EXECUTE format('DROP TABLE %I', v_part.relname);
                     END IF;
                   END LOOP;
