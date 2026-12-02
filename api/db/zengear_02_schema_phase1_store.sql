@@ -16,9 +16,10 @@ DROP TABLE IF EXISTS
   carriers, shipping_methods, shipping_fee_rules, orders, order_shipping_details, order_invoice_details, order_items, order_item_serials, order_item_components, pc_assemblies, pc_assembly_components, voucher_usages,
   returns, return_items, warranty_requests,
   shifts, shift_cash_adjustments, cash_accounts, cash_voucher_categories, cash_vouchers, order_payments, e_invoices, carrier_settlements, carrier_settlement_lines,
-  daily_sequences, import_jobs, status_history, attachments, url_redirects, notifications, audit_logs
+  daily_sequences, import_jobs, status_history, attachments, url_redirects, notifications, audit_logs, activity_events
 CASCADE;
-DROP FUNCTION IF EXISTS fn_user_roles_min_one(), fn_user_roles_last_admin(), f_unaccent(text), fn_audit_erase_values(varchar, jsonb);
+DROP FUNCTION IF EXISTS fn_user_roles_min_one(), fn_user_roles_last_admin(), f_unaccent(text), fn_audit_erase_values(varchar, jsonb),
+  fn_activity_events_partitions();
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
@@ -1439,5 +1440,60 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
     RETURNING 1)
   SELECT count(*)::integer FROM u
 $$;
+
+-- Activity log (STF-13, R-SEC-17, DEC-134, DEC-158): append-only, one row per operation of ActivityCatalog by a staff
+-- account or the system, in the transaction of the operation; no personal value; monthly partitions kept 2 years.
+CREATE TABLE activity_events (
+  id            uuid        NOT NULL DEFAULT uuidv7(),
+  occurred_at   timestamptz NOT NULL DEFAULT now(),
+  actor_user_id uuid,
+  action        varchar(64) NOT NULL,
+  area          varchar(32) NOT NULL,
+  target_type   varchar(32),
+  target_id     uuid,
+  request_id    uuid,
+  metadata      jsonb,
+  CONSTRAINT pk_activity_events PRIMARY KEY (id, occurred_at)
+) PARTITION BY RANGE (occurred_at);
+CREATE INDEX ix_activity_events_actor_user_id_occurred_at ON activity_events (actor_user_id, occurred_at DESC, id);
+CREATE INDEX ix_activity_events_target_id_occurred_at ON activity_events (target_id, occurred_at DESC, id);
+
+-- Creates the partitions of the current and the next UTC month, revoking from the application roles every privilege on
+-- a partition it creates (access goes through the parent, whose grants make the table append-only), and drops each
+-- partition whose upper bound is 2 years or more before now (DEC-134 (3)). No parameter: a caller cannot move "now".
+CREATE OR REPLACE FUNCTION fn_activity_events_partitions() RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_month date;
+  v_name  text;
+  v_role  text;
+  v_part  record;
+BEGIN
+  FOR v_offset IN 0..1 LOOP
+    v_month := (date_trunc('month', now() AT TIME ZONE 'UTC') + make_interval(months => v_offset))::date;
+    v_name := 'activity_events_' || to_char(v_month, 'YYYY_MM');
+    IF to_regclass(v_name) IS NULL THEN
+      EXECUTE format('CREATE TABLE %I PARTITION OF activity_events FOR VALUES FROM (%L) TO (%L)', v_name,
+                     v_month::timestamp AT TIME ZONE 'UTC', (v_month + interval '1 month')::timestamp AT TIME ZONE 'UTC');
+      FOREACH v_role IN ARRAY ARRAY['zengear_app', 'zengear_jobs', 'zengear_readonly'] LOOP
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = v_role) THEN
+          EXECUTE format('REVOKE ALL ON %I FROM %I', v_name, v_role);
+        END IF;
+      END LOOP;
+    END IF;
+  END LOOP;
+
+  FOR v_part IN
+    SELECT c.relname, pg_get_expr(c.relpartbound, c.oid) AS bound
+    FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
+    WHERE i.inhparent = 'activity_events'::regclass
+  LOOP
+    IF substring(v_part.bound FROM 'TO \(''([^'']+)''\)')::timestamptz <= now() - interval '2 years' THEN
+      EXECUTE format('DROP TABLE %I', v_part.relname);
+    END IF;
+  END LOOP;
+END
+$$;
+SELECT fn_activity_events_partitions();
 
 COMMIT;

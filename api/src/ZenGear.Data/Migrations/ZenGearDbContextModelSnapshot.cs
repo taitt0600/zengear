@@ -22,6 +22,67 @@ namespace ZenGear.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ZenGear.Data.Entities.Audit.ActivityEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("uuidv7()");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("action");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("area");
+
+                    b.Property<string>("Metadata")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("metadata");
+
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<Guid?>("TargetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_id");
+
+                    b.Property<string>("TargetType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("target_type");
+
+                    b.HasKey("Id", "OccurredAt")
+                        .HasName("pk_activity_events");
+
+                    b.HasIndex("ActorUserId", "OccurredAt", "Id")
+                        .IsDescending(false, true, false)
+                        .HasDatabaseName("ix_activity_events_actor_user_id_occurred_at");
+
+                    b.HasIndex("TargetId", "OccurredAt", "Id")
+                        .IsDescending(false, true, false)
+                        .HasDatabaseName("ix_activity_events_target_id_occurred_at");
+
+                    b.ToTable("activity_events", (string)null);
+                });
+
             modelBuilder.Entity("ZenGear.Data.Entities.Audit.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
