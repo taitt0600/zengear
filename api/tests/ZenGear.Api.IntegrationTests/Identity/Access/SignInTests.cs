@@ -115,6 +115,44 @@ public class SignInTests : IntegrationTestBase
     }
 
     [Test]
+    public async Task R_SEC_17_each_new_sign_in_of_a_staff_member_records_one_event()
+    {
+        var id = await TestUsers.InsertAsync(Uid);
+
+        (await SendAsync("/api/v1/admin/me", Token())).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await SendAsync("/api/v1/admin/test/me", Token())).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await SendAsync("/api/v1/admin/me", Token(SignedInAt.AddMinutes(5)))).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await TestActivity.RowsAsync("auth.sign_in")).ShouldBe(
+        [
+            new ActivityRow("auth.sign_in", "auth", id, null, null, null),
+            new ActivityRow("auth.sign_in", "auth", id, null, null, null),
+        ]);
+    }
+
+    [Test]
+    public async Task R_SEC_17_parallel_first_requests_record_one_sign_in()
+    {
+        await TestUsers.InsertAsync(Uid);
+        var token = Token();
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => SendAsync("/api/v1/admin/test/me", token)));
+
+        responses.ShouldAllBe(r => r.StatusCode == HttpStatusCode.OK);
+        (await TestActivity.RowsAsync("auth.sign_in")).ShouldHaveSingleItem();
+    }
+
+    [Test]
+    public async Task R_SEC_17_a_rejected_request_records_no_sign_in()
+    {
+        await TestUsers.InsertAsync(Uid, status: "DISABLED");
+
+        await SendAsync("/api/v1/admin/me", Token());
+
+        (await TestActivity.RowsAsync("auth.sign_in")).ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task R_SEC_11_parallel_first_requests_log_one_SUCCESS()
     {
         var id = await TestUsers.InsertAsync(Uid);

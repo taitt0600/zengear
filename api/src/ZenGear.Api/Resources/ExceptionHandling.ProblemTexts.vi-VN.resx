@@ -330,6 +330,21 @@
   <data name="PAGE_SIZE_OUT_OF_RANGE" xml:space="preserve">
     <value>Số dòng mỗi trang phải từ {From} đến {To}.</value>
   </data>
+  <data name="FROM_REQUIRED" xml:space="preserve">
+    <value>Vui lòng chọn ngày bắt đầu của khoảng thời gian.</value>
+  </data>
+  <data name="TO_REQUIRED" xml:space="preserve">
+    <value>Vui lòng chọn ngày kết thúc của khoảng thời gian.</value>
+  </data>
+  <data name="RANGE_INVALID" xml:space="preserve">
+    <value>Ngày kết thúc phải sau ngày bắt đầu.</value>
+  </data>
+  <data name="RANGE_TOO_LONG" xml:space="preserve">
+    <value>Khoảng thời gian dài tối đa 92 ngày.</value>
+  </data>
+  <data name="CURSOR_INVALID" xml:space="preserve">
+    <value>Không đọc được trang tiếp theo. Vui lòng tải lại danh sách.</value>
+  </data>
   <data name="PASSWORD_REQUIRED" xml:space="preserve">
     <value>Vui lòng nhập mật khẩu mới.</value>
   </data>

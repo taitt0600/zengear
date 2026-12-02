@@ -147,5 +147,5 @@ public sealed class RoleController(RoleService roles) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken) =>
-        await roles.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
+        await roles.DeleteAsync(id, User.GetUserId(), cancellationToken) ? NoContent() : NotFound();
 }

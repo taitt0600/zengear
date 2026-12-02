@@ -106,7 +106,7 @@ public class AuditChangeTests
     public void R_AUD_01_the_unaudited_tables_are_those_with_a_history_of_their_own()
     {
         AuditChange.UnauditedTables.Order().ShouldBe(
-            ["audit_logs", "cart_items", "daily_sequences", "notifications", "orders", "status_history", "stock_balances"]);
+            ["activity_events", "audit_logs", "cart_items", "daily_sequences", "notifications", "orders", "status_history", "stock_balances"]);
     }
 
     [Test]

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Shouldly;
 using ZenGear.Api.Extensions;
 using ZenGear.Api.IntegrationTests.Infrastructure;
+using ZenGear.Services.Audit.ActivityLog;
 using ZenGear.Services.Catalog.Brands;
 using ZenGear.Services.Catalog.Series;
 using ZenGear.Services.Common.Models;
@@ -46,6 +47,8 @@ public class OpenApiDocumentTests : IntegrationTestBase
         ("GET", "/api/v1/admin/staff", typeof(StaffListRequest)),
         ("GET", "/api/v1/admin/staff/assignable-roles", typeof(PageRequest)),
         ("POST", "/api/v1/admin/staff/{id}/disable", null),
+        ("POST", "/api/v1/admin/staff/{id}/activity/search", typeof(ActivitySearchRequest)),
+        ("POST", "/api/v1/admin/me/activity/search", typeof(ActivitySearchRequest)),
         ("GET", "/api/v1/admin/business-locations", typeof(PageRequest)),
         ("PUT", "/api/v1/admin/business-locations/{id}", typeof(BusinessLocationUpdateRequest)),
         ("GET", "/api/v1/shop/business-locations", typeof(PageRequest)),

@@ -15,10 +15,14 @@ namespace ZenGear.Services.Audit.AuditLogs;
 /// </summary>
 public sealed class AuditChange
 {
-    /// <summary>The tables that keep a history of their own, and <c>audit_logs</c> itself (R-AUD-01).</summary>
+    /// <summary>
+    /// The tables that keep a history of their own, <c>audit_logs</c> itself and the activity log (R-AUD-01,
+    /// DEC-158 (3)).
+    /// </summary>
     public static readonly FrozenSet<string> UnauditedTables = new[]
     {
         "daily_sequences", "orders", "stock_balances", "cart_items", "notifications", "status_history", "audit_logs",
+        "activity_events",
     }.ToFrozenSet(StringComparer.Ordinal);
 
     private const string UsersTable = "users";

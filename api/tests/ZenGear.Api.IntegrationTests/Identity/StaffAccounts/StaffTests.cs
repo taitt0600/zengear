@@ -156,6 +156,26 @@ public class StaffTests : IntegrationTestBase
     }
 
     [Test]
+    public async Task R_SEC_17_creating_a_staff_account_records_one_event_on_it()
+    {
+        var response = await PostAsync(AdminUid, Body(_cashierRole));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var id = (await JsonAsync(response)).GetProperty("id").GetGuid();
+        (await TestActivity.RowsAsync()).ShouldBe([new ActivityRow("staff.created", "staff", _adminId, "user", id, null)]);
+    }
+
+    [Test]
+    public async Task R_SEC_17_a_creation_that_fails_in_the_database_records_nothing()
+    {
+        await InsertStaffWithEmployeeCodeAsync("ZG260001");
+
+        (await PostAsync(AdminUid, Body(_cashierRole))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        (await TestActivity.RowsAsync()).ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task R_USR_24_creates_the_generated_identity()
     {
         var body = await JsonAsync(await PostAsync(AdminUid, Body(_cashierRole)));

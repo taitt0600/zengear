@@ -311,6 +311,37 @@ public class RoleTests : IntegrationTestBase
     }
 
     [Test]
+    public async Task R_SEC_17_create_update_and_delete_record_one_event_each_with_the_deleted_name()
+    {
+        var id = await CreatedIdAsync("Night Shift");
+        (await UpdateAsync(id, await ETagAsync(id), UpdateBody("Night Shift", [PermissionKeys.StaffRead])))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await SendAsync(HttpMethod.Delete, $"{Path}/{id}", AdminUid)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var rows = await TestActivity.RowsAsync();
+
+        rows.Select(r => (r.Action, r.Area, r.ActorUserId, r.TargetType, r.TargetId)).ShouldBe(
+        [
+            ("role.created", "role", _adminId, "role", id),
+            ("role.updated", "role", _adminId, "role", id),
+            ("role.deleted", "role", _adminId, "role", id),
+        ], ignoreOrder: true);
+        JsonDocument.Parse(rows.Single(r => r.Action == "role.deleted").Metadata!).RootElement.GetProperty("roleName").GetString().ShouldBe("Night Shift");
+    }
+
+    [Test]
+    public async Task R_SEC_17_an_update_that_changes_nothing_and_a_refused_one_record_nothing()
+    {
+        var id = await CreatedIdAsync("Night Shift", [PermissionKeys.StaffRead]);
+
+        (await UpdateAsync(id, await ETagAsync(id), UpdateBody("Night Shift", [PermissionKeys.StaffRead])))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await UpdateAsync(id, "\"0\"", UpdateBody("Day Shift"))).StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
+
+        (await TestActivity.RowsAsync()).Select(r => r.Action).ShouldBe(["role.created"]);
+    }
+
+    [Test]
     public async Task R_SEC_12_update_sets_managed_roles()
     {
         var role = await CreatedIdAsync("Night Shift");

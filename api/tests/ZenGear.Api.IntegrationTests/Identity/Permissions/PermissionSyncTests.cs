@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Shouldly;
 using ZenGear.Api.IntegrationTests.Infrastructure;
 using ZenGear.Data;
+using ZenGear.Services.Audit.ActivityLog;
 using ZenGear.Services.Common;
 using ZenGear.Services.Identity.Access.AccessCache;
 using ZenGear.Services.Identity.Permissions;
@@ -162,6 +163,24 @@ public class PermissionSyncTests : IntegrationTestBase
     }
 
     [Test]
+    public async Task R_SEC_17_sync_records_one_role_update_by_the_system_per_changed_role()
+    {
+        await SeedRolesAsync();
+        var custom = await TestRoles.InsertAsync("Night Shift");
+        await TestRoles.GrantAsync(custom, "legacy.remove");
+        var catalog = Catalog(["order.view"], cashier: ["order.view"]);
+
+        await SyncAsync(catalog);
+        var first = await TestActivity.RowsAsync();
+        await SyncAsync(catalog);
+
+        first.ShouldAllBe(r => r.Action == "role.updated" && r.Area == "role" && r.ActorUserId == null && r.TargetType == "role");
+        first.Select(r => r.TargetId!.Value)
+            .ShouldBe([await RoleIdAsync("Admin"), await RoleIdAsync("Cashier"), custom], ignoreOrder: true);
+        (await TestActivity.RowsAsync()).Count.ShouldBe(first.Count);
+    }
+
+    [Test]
     public async Task R_SEC_12_sync_does_not_restore_manageable_roles_the_admin_removed()
     {
         await TestRoles.RunSeedAsync();
@@ -204,6 +223,7 @@ public class PermissionSyncTests : IntegrationTestBase
             services.GetRequiredService<ZenGearDbContext>(),
             catalog,
             services.GetRequiredService<IAccessCache>(),
+            services.GetRequiredService<ActivityRecordService>(),
             services.GetRequiredService<IClock>(),
             loggerFactory.CreateLogger<PermissionSyncService>());
         return await sync.SyncAsync(CancellationToken.None);

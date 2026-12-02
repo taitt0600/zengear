@@ -390,6 +390,105 @@
         }
       }
     },
+    "/api/v1/admin/me/activity/search": {
+      "post": {
+        "tags": [
+          "MeActivity"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivitySearchRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivitySearchRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivitySearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffActivityPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "$ref": "#/components/schemas/MeActivitySearchErrorCode"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/me": {
       "get": {
         "tags": [
@@ -1234,6 +1333,126 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/staff/{id}/activity/search": {
+      "post": {
+        "tags": [
+          "StaffActivity"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivitySearchRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivitySearchRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivitySearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffActivityPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "$ref": "#/components/schemas/StaffActivitySearchErrorCode"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized",
@@ -3216,6 +3435,103 @@
   },
   "components": {
     "schemas": {
+      "ActivityAction": {
+        "enum": [
+          "auth.sign_in",
+          "account.name_changed",
+          "account.password_changed",
+          "staff.created",
+          "staff.approved",
+          "staff.rejected",
+          "staff.withdrawn",
+          "staff.disabled",
+          "staff.restored",
+          "role.created",
+          "role.updated",
+          "role.deleted"
+        ]
+      },
+      "ActivityArea": {
+        "enum": [
+          "auth",
+          "account",
+          "staff",
+          "role"
+        ]
+      },
+      "ActivityScope": {
+        "enum": [
+          "all",
+          "by",
+          "on"
+        ],
+        "default": "all"
+      },
+      "ActivitySearchRequest": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "actions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ActivityAction"
+            }
+          },
+          "areas": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ActivityArea"
+            }
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ActivityScope"
+          },
+          "cursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 50
+          }
+        }
+      },
+      "ActivityTargetType": {
+        "enum": [
+          "user",
+          "role"
+        ]
+      },
       "BrandCreateConflictCode": {
         "enum": [
           "BRAND_ALREADY_EXISTS"
@@ -3678,6 +3994,21 @@
             }
           }
         }
+      },
+      "MeActivitySearchErrorCode": {
+        "enum": [
+          "BODY_INVALID",
+          "BODY_REQUIRED",
+          "CURSOR_INVALID",
+          "FROM_REQUIRED",
+          "PAGE_SIZE_OUT_OF_RANGE",
+          "RANGE_INVALID",
+          "RANGE_TOO_LONG",
+          "TO_REQUIRED",
+          "VALUE_INVALID",
+          "VALUE_REQUIRED"
+        ],
+        "type": "string"
       },
       "MeChangePasswordErrorCode": {
         "enum": [
@@ -4634,6 +4965,116 @@
           }
         }
       },
+      "StaffActivityDto": {
+        "required": [
+          "id",
+          "occurredAt",
+          "action",
+          "area",
+          "target"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "action": {
+            "$ref": "#/components/schemas/ActivityAction"
+          },
+          "area": {
+            "$ref": "#/components/schemas/ActivityArea"
+          },
+          "target": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StaffActivityTargetDto"
+              }
+            ]
+          }
+        }
+      },
+      "StaffActivityPageDto": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffActivityDto"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "StaffActivitySearchErrorCode": {
+        "enum": [
+          "BODY_INVALID",
+          "BODY_REQUIRED",
+          "CURSOR_INVALID",
+          "FROM_REQUIRED",
+          "PAGE_SIZE_OUT_OF_RANGE",
+          "RANGE_INVALID",
+          "RANGE_TOO_LONG",
+          "TO_REQUIRED",
+          "VALUE_INVALID",
+          "VALUE_REQUIRED"
+        ],
+        "type": "string"
+      },
+      "StaffActivityTargetDisplay": {
+        "enum": [
+          "self",
+          "named",
+          "hidden",
+          "deleted"
+        ]
+      },
+      "StaffActivityTargetDto": {
+        "required": [
+          "type",
+          "display",
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/ActivityTargetType"
+          },
+          "display": {
+            "$ref": "#/components/schemas/StaffActivityTargetDisplay"
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "StaffAssignableRolesErrorCode": {
         "enum": [
           "BODY_INVALID",
@@ -5074,6 +5515,9 @@
       "name": "BusinessLocationShop"
     },
     {
+      "name": "MeActivity"
+    },
+    {
       "name": "Me"
     },
     {
@@ -5081,6 +5525,9 @@
     },
     {
       "name": "Role"
+    },
+    {
+      "name": "StaffActivity"
     },
     {
       "name": "StaffApproval"

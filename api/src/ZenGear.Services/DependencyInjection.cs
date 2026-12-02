@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ZenGear.Data;
 using ZenGear.Data.Externals.Auth;
 using ZenGear.Data.Externals.Redis;
+using ZenGear.Services.Audit.ActivityLog;
 using ZenGear.Services.Audit.AuditLogs;
 using ZenGear.Services.Catalog.Brands;
 using ZenGear.Services.Catalog.Series;
@@ -45,6 +46,9 @@ public static class DependencyInjection
         services.AddScoped<IInterceptor, AccessCacheInvalidationInterceptor>();
         services.AddScoped<AuditActor>();
         services.AddScoped<IInterceptor, AuditLogInterceptor>();
+        services.AddScoped<ActivityRecordService>();
+        services.AddScoped<ActivitySearchService>();
+        services.AddScoped<ActivityPartitionService>();
 
         services.AddOptions<AuthProviderOptions>().BindConfiguration(AuthProviderOptions.SectionName);
         services.AddSingleton<IAuthProvider, FirebaseAuthProvider>();
@@ -61,6 +65,7 @@ public static class DependencyInjection
         services.AddScoped<StaffStatusService>();
         services.AddScoped<StaffApprovalService>();
         services.AddScoped<StaffBootstrapService>();
+        services.AddScoped<StaffActivityService>();
         services.AddScoped<RoleService>();
         services.AddSingleton<IPermissionCatalog, PermissionCatalog>();
         services.AddScoped<PermissionSyncService>();
@@ -69,7 +74,9 @@ public static class DependencyInjection
         services.AddScoped<BrandService>();
         services.AddScoped<ProductSeriesService>();
 
-        services.AddHealthChecks().AddDbContextCheck<ZenGearDbContext>();
+        services.AddHealthChecks()
+            .AddDbContextCheck<ZenGearDbContext>()
+            .AddCheck<ActivityPartitionHealthCheck>("activity-partitions");
 
         return services;
     }

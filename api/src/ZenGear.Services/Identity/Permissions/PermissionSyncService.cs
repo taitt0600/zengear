@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ZenGear.Data;
+using ZenGear.Data.Entities.Audit.Enums;
 using ZenGear.Data.Entities.Identity;
+using ZenGear.Services.Audit.ActivityLog;
 using ZenGear.Services.Common;
 using ZenGear.Services.Identity.Access.AccessCache;
 
@@ -11,10 +13,17 @@ namespace ZenGear.Services.Identity.Permissions;
 /// Applies <see cref="IPermissionCatalog"/> to the database (DEC-095, R-SEC-03), in one transaction under an
 /// advisory lock so several API instances starting together run it one after the other. It never reads or writes
 /// <c>role_manageable_roles</c>: the default manageable sets come from <c>api/seed/01_roles.sql</c> once, so the Admin's
-/// edits survive every start (R-SEC-12, DEC-129).
+/// edits survive every start (R-SEC-12, DEC-129). Each role whose grants it changes records <c>role.updated</c> by the
+/// system (actor null) in its transaction, so a grant always has a recorded origin (R-SEC-17); a start that changes no
+/// grant records nothing.
 /// </summary>
 public sealed class PermissionSyncService(
-    ZenGearDbContext db, IPermissionCatalog catalog, IAccessCache cache, IClock clock, ILogger<PermissionSyncService> logger)
+    ZenGearDbContext db,
+    IPermissionCatalog catalog,
+    IAccessCache cache,
+    ActivityRecordService activity,
+    IClock clock,
+    ILogger<PermissionSyncService> logger)
 {
     public async Task<PermissionSyncResult> SyncAsync(CancellationToken cancellationToken)
     {
@@ -83,20 +92,11 @@ public sealed class PermissionSyncService(
 
         // 3–4. Grants.
         var idsByKey = await db.Permissions.ToDictionaryAsync(p => p.Key, p => p.Id, cancellationToken);
-        foreach (var grants in catalog.Roles)
+        var changedRoleIds = ApplyGrants(roles, newKeys, idsByKey);
+        changedRoleIds.UnionWith(affectedRoleIds);
+        foreach (var roleId in changedRoleIds)
         {
-            var role = roles[grants.RoleName];
-            if (grants.IsSystemRole)
-            {
-                role.SetPermissions(grants.PermissionKeys.Select(key => idsByKey[key]));
-            }
-            else
-            {
-                foreach (var key in grants.PermissionKeys.Where(newKeys.Contains))
-                {
-                    role.GrantPermission(idsByKey[key]);
-                }
-            }
+            activity.Record(ActivityAction.RoleUpdated, actorId: null, ActivityTargetType.Role, roleId);
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -104,5 +104,30 @@ public sealed class PermissionSyncService(
 
         await cache.BumpAsync(affectedRoleIds.Select(AccessBump.Role).ToList());
         return PermissionSyncResult.Synchronized;
+    }
+
+    /// <summary>
+    /// The grants of the catalog: a system role gets exactly its keys, any other role the keys new to the database
+    /// (DEC-095). Returns the ids of the roles whose grants changed.
+    /// </summary>
+    private HashSet<Guid> ApplyGrants(Dictionary<string, Role> roles, HashSet<string> newKeys,
+        Dictionary<string, Guid> idsByKey)
+    {
+        var changed = new HashSet<Guid>();
+        foreach (var grants in catalog.Roles)
+        {
+            var role = roles[grants.RoleName];
+            var granted = grants.IsSystemRole
+                ? role.SetPermissions(grants.PermissionKeys.Select(key => idsByKey[key]))
+                // Every new key is granted (the list is built first), then whether any of them was missing.
+                : grants.PermissionKeys.Where(newKeys.Contains).Select(key => role.GrantPermission(idsByKey[key])).ToList()
+                    .Contains(true);
+            if (granted)
+            {
+                changed.Add(role.Id);
+            }
+        }
+
+        return changed;
     }
 }

@@ -299,6 +299,45 @@ public class StaffApprovalTests : IntegrationTestBase
         (await CountRowsAsync(id)).ShouldBe(0);
     }
 
+    [Test]
+    public async Task R_SEC_17_creating_a_pending_account_and_approving_it_record_one_event_each()
+    {
+        var id = await CreatePendingAsync(_cashierRole);
+        var (etag, _) = await GetWithETagAsync(AdminUid, id);
+
+        (await ActAsync(AdminUid, id, "approve", etag)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await TestActivity.RowsAsync()).ShouldBe(
+        [
+            new ActivityRow("staff.created", "staff", _itSupportId, "user", id, null),
+            new ActivityRow("staff.approved", "staff", _adminId, "user", id, null),
+        ], ignoreOrder: true);
+    }
+
+    [TestCase(AdminUid, "reject", "staff.rejected")]
+    [TestCase(ItSupportUid, "withdraw", "staff.withdrawn")]
+    public async Task R_SEC_17_reject_and_withdraw_record_their_event_on_the_deleted_account(string uid, string action,
+        string recorded)
+    {
+        var id = await CreatePendingAsync(_cashierRole);
+        var (etag, _) = await GetWithETagAsync(uid, id);
+
+        (await ActAsync(uid, id, action, etag)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var actorId = uid == AdminUid ? _adminId : _itSupportId;
+        (await TestActivity.RowsAsync(recorded)).ShouldBe([new ActivityRow(recorded, "staff", actorId, "user", id, null)]);
+    }
+
+    [Test]
+    public async Task R_SEC_17_a_refused_approval_records_nothing()
+    {
+        var id = await CreatePendingAsync(_cashierRole);
+
+        (await ActAsync(AdminUid, id, "approve", "\"0\"")).StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
+
+        (await TestActivity.RowsAsync()).Select(r => r.Action).ShouldBe(["staff.created"]);
+    }
+
     [TestCase(AdminUid, "reject")]
     [TestCase(ItSupportUid, "withdraw")]
     public async Task R_USR_17_reject_and_withdraw_leave_the_audit_rows_of_the_deleted_account(string uid, string action)

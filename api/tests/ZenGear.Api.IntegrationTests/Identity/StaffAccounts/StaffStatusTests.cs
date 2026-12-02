@@ -229,6 +229,51 @@ public class StaffStatusTests : IntegrationTestBase
     }
 
     [Test]
+    public async Task R_SEC_17_disable_and_restore_record_one_event_each_on_the_account()
+    {
+        (await DisableAsync(ManagerUid, _staffId, new { })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await RestoreAsync(AdminUid, _staffId)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await TestActivity.RowsAsync()).ShouldBe(
+        [
+            new ActivityRow("staff.disabled", "staff", _managerId, "user", _staffId, null),
+            new ActivityRow("staff.restored", "staff", _adminId, "user", _staffId, null),
+        ], ignoreOrder: true);
+    }
+
+    [Test]
+    public async Task R_SEC_17_a_disable_or_restore_that_changes_no_status_records_nothing()
+    {
+        (await RestoreAsync(AdminUid, _staffId)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await DisableAsync(AdminUid, _staffId, new { })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // Only the change of the left date: the account is disabled already.
+        (await DisableAsync(AdminUid, _staffId, new { leftDate = "2026-11-15" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await TestActivity.RowsAsync()).Select(r => r.Action).ShouldBe(["staff.disabled"]);
+    }
+
+    [Test]
+    public async Task R_SEC_17_a_refused_disable_records_nothing()
+    {
+        var response = await DisableAsync(AdminUid, _staffId, new { leftDate = "2026-09-30" });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await TestActivity.RowsAsync()).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task R_SEC_17_the_activity_log_is_not_audited()
+    {
+        (await DisableAsync(AdminUid, _staffId, new { })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await using var connection = await TestRoles.OpenAsync();
+        await using var command = new NpgsqlCommand("SELECT count(*) FROM audit_logs WHERE table_name = 'activity_events'", connection);
+        ((long)(await command.ExecuteScalarAsync())!).ShouldBe(0);
+        (await TestActivity.RowsAsync()).ShouldHaveSingleItem();
+    }
+
+    [Test]
     public async Task R_USR_03_anonymized_account_cannot_be_restored_409()
     {
         var anonymizedId = await TestUsers.InsertAsync("uid-gone", status: "ANONYMIZED");
