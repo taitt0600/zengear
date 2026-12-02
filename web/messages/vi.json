@@ -269,6 +269,67 @@
         "review": "Kiểm tra hồ sơ và vai trò bên dưới trước khi duyệt.",
         "other": "Tài khoản này chờ một người khác duyệt: người duyệt không phải là người tạo và phải quản lý được mọi vai trò của tài khoản.",
         "own": "Bạn đã tạo tài khoản này nên một người khác sẽ duyệt. Nếu đã nhập sai, hãy thu hồi rồi tạo lại."
+      },
+      "activity": {
+        "title": "Hoạt động",
+        "description": "Việc nhân viên đã làm trong hệ thống và những thay đổi trên tài khoản này, mới nhất trước.",
+        "range": "Khoảng thời gian",
+        "rangeValue": "{from} – {to}",
+        "type": "Loại hoạt động",
+        "area": "Khu vực",
+        "scope": "Liên quan",
+        "scopeAll": "Tất cả",
+        "scopeBy": "Do nhân viên làm",
+        "scopeOn": "Trên tài khoản",
+        "all": "Tất cả",
+        "clear": "Xóa bộ lọc",
+        "filters": "Bộ lọc ({count})",
+        "filtersSheet": {
+          "title": "Lọc hoạt động",
+          "description": "Chọn khoảng thời gian, loại, khu vực và phạm vi hoạt động cần xem."
+        },
+        "columns": {
+          "time": "Thời gian",
+          "action": "Hoạt động",
+          "target": "Đối tượng",
+          "area": "Khu vực"
+        },
+        "tableLabel": "Hoạt động của tài khoản",
+        "listLine": "{action} · {target}",
+        "listMeta": "{time} · {area}",
+        "shown": "Đang hiện {count} hoạt động mới nhất trong khoảng đã chọn.",
+        "loadMore": "Tải thêm",
+        "end": "Đã hiện hết hoạt động trong khoảng đã chọn.",
+        "empty": "Không có hoạt động nào trong khoảng đã chọn.",
+        "emptyDescription": "Thử chọn khoảng thời gian rộng hơn hoặc xóa bộ lọc.",
+        "actions": {
+          "authSignIn": "Đăng nhập",
+          "accountNameChanged": "Đổi tên hiển thị",
+          "accountPasswordChanged": "Đổi mật khẩu",
+          "staffCreated": "Tạo tài khoản nhân viên",
+          "staffApproved": "Duyệt tài khoản",
+          "staffRejected": "Từ chối tài khoản",
+          "staffWithdrawn": "Thu hồi yêu cầu tạo tài khoản",
+          "staffDisabled": "Khóa tài khoản",
+          "staffRestored": "Khôi phục tài khoản",
+          "roleCreated": "Tạo vai trò",
+          "roleUpdated": "Cập nhật vai trò",
+          "roleDeleted": "Xóa vai trò"
+        },
+        "areas": {
+          "auth": "Đăng nhập",
+          "account": "Tài khoản",
+          "staff": "Nhân viên",
+          "role": "Vai trò"
+        },
+        "unknownAction": "Hoạt động khác",
+        "unknownArea": "Khác",
+        "target": {
+          "self": "Tài khoản này",
+          "hidden": "Một tài khoản nhân viên",
+          "deletedAccount": "Tài khoản đã xóa",
+          "deletedRole": "Vai trò đã xóa"
+        }
       }
     }
   },
