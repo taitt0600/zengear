@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  R-SEC-17 (DEC-158): only staff accounts record and read activity; a customer on /me is refused, not given an empty
+  page.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/me/activity/search'
+order: 12000
+headers:
+  - key: X-ZenGear-As
+    value: '{{customerEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "from": "{{from}}", "to": "{{to}}" }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 409', () => pm.response.to.have.status(409));
+      pm.test('problem type /problems/staff-account-required', () => pm.expect(pm.response.json().type).to.eql('/problems/staff-account-required'));
+      pm.test('ruleId R-SEC-17', () => pm.expect(pm.response.json().ruleId).to.eql('R-SEC-17'));

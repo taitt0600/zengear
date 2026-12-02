@@ -1,0 +1,27 @@
+$kind: http-request
+description: |-
+  The Admin created by tools/dev_reset.ps1 signs in. Sets `run`, the suffix that makes the names of this run unique,
+  the range of the searches (`from` a day before now, `to` a day after; R-SEC-17: at most 92 days) and `longFrom`, 93
+  days before `to`, for 13; keeps the Admin's id for 19.
+method: GET
+url: '{{baseUrl}}/api/v1/admin/me'
+order: 1000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      pm.variables.set('run', Date.now().toString(36));
+      const at = days => new Date(Date.now() + days * 86400 * 1000).toISOString();
+      pm.variables.set('from', at(-1));
+      pm.variables.set('to', at(1));
+      pm.variables.set('longFrom', at(-92));
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      const me = pm.response.json();
+      pm.test('the Admin', () => pm.expect(me.email).to.eql(pm.variables.get('adminEmail')));
+      pm.variables.set('adminId', me.id);

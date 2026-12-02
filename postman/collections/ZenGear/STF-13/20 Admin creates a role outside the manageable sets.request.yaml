@@ -1,0 +1,24 @@
+$kind: http-request
+description: |-
+  Set-up of 22: a role of this run, which no manageable set holds (R-SEC-12, DEC-129).
+method: POST
+url: '{{baseUrl}}/api/v1/admin/roles'
+order: 20000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "name": "Ngoài phạm vi {{run}}",
+      "permissionKeys": []
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 201', () => pm.response.to.have.status(201));
+      pm.variables.set('outsideRoleId', pm.response.json().id);

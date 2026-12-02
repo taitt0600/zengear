@@ -1,0 +1,15 @@
+$kind: http-request
+description: |-
+  Set-up: the restore is recorded on the account (staff.restored, R-SEC-17), the newest of its three events.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/restore'
+order: 4000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      pm.test('ACTIVE', () => pm.expect(pm.response.json().status).to.eql('ACTIVE'));

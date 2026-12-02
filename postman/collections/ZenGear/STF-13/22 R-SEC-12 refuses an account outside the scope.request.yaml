@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  R-SEC-12 (DEC-134 (2)): the activity of an account holding a role outside the reader's manageable set is refused.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff/{{outsiderId}}/activity/search'
+order: 22000
+headers:
+  - key: X-ZenGear-As
+    value: '{{managerEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "from": "{{from}}", "to": "{{to}}" }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 409', () => pm.response.to.have.status(409));
+      const problem = pm.response.json();
+      pm.test('problem type /problems/account-out-of-scope', () => pm.expect(problem.type).to.eql('/problems/account-out-of-scope'));
+      pm.test('ruleId R-SEC-12', () => pm.expect(problem.ruleId).to.eql('R-SEC-12'));

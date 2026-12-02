@@ -1,0 +1,24 @@
+$kind: http-request
+description: |-
+  Clean-up of 09: the fixture name of postman/fixtures/STF-01.sql, so that other folders and the Playwright flows
+  find it unchanged.
+method: PATCH
+url: '{{baseUrl}}/api/v1/admin/me'
+order: 11000
+headers:
+  - key: X-ZenGear-As
+    value: '{{managerEmail}}'
+  - key: If-Match
+    value: '*'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "name": "Lê Thu Hà" }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      pm.test('the fixture name', () => pm.expect(pm.response.json().name).to.eql('Lê Thu Hà'));

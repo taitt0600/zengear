@@ -1,0 +1,32 @@
+$kind: http-request
+description: |-
+  R-SEC-17 (DEC-134 (2)): the cursor of 07 gives the next event, older, never the one already shown.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/activity/search'
+order: 8000
+headers:
+  - key: X-ZenGear-As
+    value: '{{managerEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "from": "{{from}}",
+      "to": "{{to}}",
+      "pageSize": 1,
+      "cursor": "{{cursor}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      const page = pm.response.json();
+      pm.test('the lock, after the restore', () => {
+        pm.expect(page.items).to.have.lengthOf(1);
+        pm.expect(page.items[0].action).to.eql('staff.disabled');
+        pm.expect(page.items[0].id).to.not.eql(pm.variables.get('firstId'));
+      });
+      pm.test('the creation is still to come', () => pm.expect(page.nextCursor).to.be.a('string').and.not.empty);

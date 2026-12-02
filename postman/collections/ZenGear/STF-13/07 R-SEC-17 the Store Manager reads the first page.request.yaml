@@ -1,0 +1,33 @@
+$kind: http-request
+description: |-
+  R-SEC-17, R-SEC-12 (DEC-134 (2)): the Store Manager holds staff.activity.read and manages the Cashier role; newest
+  first, one event per page, so the restore comes first with a cursor to the next page. Keeps `firstId` and `cursor`.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/activity/search'
+order: 7000
+headers:
+  - key: X-ZenGear-As
+    value: '{{managerEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "from": "{{from}}",
+      "to": "{{to}}",
+      "pageSize": 1
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      const page = pm.response.json();
+      pm.test('the restore, newest first', () => {
+        pm.expect(page.items).to.have.lengthOf(1);
+        pm.expect(page.items[0].action).to.eql('staff.restored');
+      });
+      pm.test('a cursor to the next page', () => pm.expect(page.nextCursor).to.be.a('string').and.not.empty);
+      pm.variables.set('firstId', page.items[0].id);
+      pm.variables.set('cursor', page.nextCursor);
