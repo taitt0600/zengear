@@ -1,6 +1,7 @@
 // The public API of the module Staff accounts (DEC-118 (2)): the layouts, providers and sections of the staff list
 // (SCR-STF-01) and of a staff account (SCR-STF-03), which their pages compose. Only app/ imports it (DEC-121).
 export { StaffAccountProvider } from './hooks/staff-account-context'
+export { StaffAccountActivitySection } from './components/staff-account-activity-section'
 export { StaffAccountDetailsSection } from './components/staff-account-details-section'
 export { StaffAccountHeadingSection } from './components/staff-account-heading-section'
 export { StaffAccountLayout } from './components/staff-account-layout'

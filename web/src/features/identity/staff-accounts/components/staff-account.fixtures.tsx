@@ -4,6 +4,7 @@ import type { StaffDto } from '@/lib/api/generated/model'
 import { ApiError, type Problem } from '@/lib/api/problems'
 import { renderWithProviders } from '@/test/render'
 import { StaffAccountProvider } from '../hooks/staff-account-context'
+import { StaffAccountActivitySection } from './staff-account-activity-section'
 import { StaffAccountDetailsSection } from './staff-account-details-section'
 import { StaffAccountHeadingSection } from './staff-account-heading-section'
 import { StaffAccountLayout } from './staff-account-layout'
@@ -87,6 +88,7 @@ export function renderAccount(id = manager.id, permissions = ['staff.read', 'sta
           nav={<StaffAccountNavSection />}
           details={<StaffAccountDetailsSection />}
           account={<StaffAccountLoginSection />}
+          activity={<StaffAccountActivitySection />}
         />
       </StaffAccountProvider>
     </CurrentUserProvider>,

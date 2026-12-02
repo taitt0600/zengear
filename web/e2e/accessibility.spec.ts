@@ -69,6 +69,10 @@ test.describe('the screens of the admin, signed in as the Admin', () => {
   test('SCR-STF-03 Staff account', async ({ page }) => {
     await page.goto(`/admin/staff/${await meId(accounts.admin, PASSWORD)}`)
     await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible()
+    // The activity card (STF-13) with its rows: the Admin's own sign-ins.
+    await expect(
+      page.getByRole('region', { name: 'Hoạt động' }).getByRole('table').getByRole('row').nth(1),
+    ).toBeVisible()
     await expectNoViolations(page)
   })
 
