@@ -1,0 +1,18 @@
+$kind: http-request
+description: |-
+  A request without a token is refused before anything else.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/activity/search'
+order: 23000
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "from": "{{from}}", "to": "{{to}}" }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 401', () => pm.response.to.have.status(401));

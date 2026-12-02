@@ -1,0 +1,34 @@
+$kind: http-request
+description: |-
+  R-SEC-17 (DEC-158 (5)): a staff member reads their own activity on /me; the account they created is another one,
+  named because the Admin holds staff.read.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/me/activity/search'
+order: 6000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "from": "{{from}}",
+      "to": "{{to}}",
+      "scope": "by",
+      "actions": ["staff.created"]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      const created = pm.response.json().items.find(item => item.target && item.target.id === pm.variables.get('staffId'));
+      pm.test('the creation of the Cashier, named', () => {
+        pm.expect(created).to.be.an('object');
+        pm.expect(created.action).to.eql('staff.created');
+        pm.expect(created.target).to.eql({
+          type: 'user', display: 'named', id: pm.variables.get('staffId'), name: pm.variables.get('staffName'),
+        });
+      });

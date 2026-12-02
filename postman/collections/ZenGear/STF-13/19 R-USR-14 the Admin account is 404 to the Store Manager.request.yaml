@@ -1,0 +1,20 @@
+$kind: http-request
+description: |-
+  R-USR-14: an account holding the Admin role does not exist for a reader without it, its activity included.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff/{{adminId}}/activity/search'
+order: 19000
+headers:
+  - key: X-ZenGear-As
+    value: '{{managerEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "from": "{{from}}", "to": "{{to}}" }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 404', () => pm.response.to.have.status(404));

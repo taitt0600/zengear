@@ -1,0 +1,32 @@
+$kind: http-request
+description: |-
+  R-SEC-17 (DEC-158): /me needs no permission; filtered to the area account, the newest event is the change of name
+  of 09, on the reader's own account (`self`).
+method: POST
+url: '{{baseUrl}}/api/v1/admin/me/activity/search'
+order: 10000
+headers:
+  - key: X-ZenGear-As
+    value: '{{managerEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "from": "{{from}}",
+      "to": "{{to}}",
+      "areas": ["account"]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      const page = pm.response.json();
+      pm.test('only the area account', () => pm.expect(page.items.every(item => item.area === 'account')).to.eql(true));
+      pm.test('the change of name, on this account', () => {
+        pm.expect(page.items[0].action).to.eql('account.name_changed');
+        pm.expect(page.items[0].target.type).to.eql('user');
+        pm.expect(page.items[0].target.display).to.eql('self');
+      });

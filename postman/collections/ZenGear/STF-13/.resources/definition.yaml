@@ -1,0 +1,22 @@
+$kind: collection
+name: STF-13
+description: |-
+  STF-13 — the activity log of a staff account (SCR-STF-03, card "Hoạt động"; R-SEC-17, R-SEC-03, R-SEC-12, R-USR-14;
+  DEC-134, DEC-158): the events a staff account did and the events done on it, newest first, filtered by a range of
+  at most 92 days, action, area (the group of the action: auth, account, staff, role) and scope, paged by cursor; a
+  staff member reads their own on /me without a permission, a customer has none. A target is this account (self), a
+  name (when the reader holds staff.read), hidden (its type only, no id) or gone.
+
+  Needs tools/dev_reset.ps1 first: the Admin khoatmzg260001@zengear.test (bootstrap-admin, DEC-096), the dev-only
+  fixtures postman/fixtures/STF-01.sql (the Store Manager haltzg260002@zengear.test, who manages the Cashier role by
+  api/seed/01_roles.sql) and STF-03.sql (the customer dothimai@zengear.test), and the API started after the reset: the
+  permission sync grants staff.activity.read to the Store Manager when the key is new to the database. The folder
+  creates its own Cashier, role and account; names carry the run id `run` and the range is the day around the run, so
+  the folder runs again without a reset. 09 renames the Store Manager and 11 gives the name back: should 11 not run,
+  the fixture keeps the name with the run id until the next reset.
+
+  Not checked here, covered by the integration tests of api/tests (StaffActivityTests, StaffActivityTargetTests,
+  ActivityPartitionTests): the hidden and deleted targets, the name of a deleted role, the edges of the range, the
+  monthly partitions and the events of the system. Emulator only: the requests sign in with emulator custom tokens
+  (see the collection description).
+order: 11000

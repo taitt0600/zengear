@@ -17,7 +17,8 @@ scripts:
       pm.test('the Admin', () => pm.expect(me.email).to.eql(pm.variables.get('adminEmail')));
       pm.test('permissions is a list of keys', () => {
         pm.expect(me.permissions).to.be.an('array');
-        me.permissions.forEach(key => pm.expect(key).to.match(/^[a-z_]+\.[a-z_]+$/));
+        // A key is a resource and an action, with a sub-resource between them when it has one (staff.activity.read, DEC-134).
+        me.permissions.forEach(key => pm.expect(key).to.match(/^[a-z_]+(\.[a-z_]+)+$/));
       });
       pm.test('contains staff.read and business_location.update', () =>
         pm.expect(me.permissions).to.include.members(['staff.read', 'business_location.update']));

@@ -1,0 +1,36 @@
+$kind: http-request
+description: |-
+  R-SEC-17 (DEC-134 (2), DEC-158): the events done on the account, filtered to one action; the target is the account
+  shown, so it is `self`, with its id and no name. One page: no next cursor.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/activity/search'
+order: 5000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "from": "{{from}}",
+      "to": "{{to}}",
+      "scope": "on",
+      "actions": ["staff.disabled"]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      const page = pm.response.json();
+      pm.test('the lock only', () => {
+        pm.expect(page.items).to.have.lengthOf(1);
+        pm.expect(page.items[0].action).to.eql('staff.disabled');
+        pm.expect(page.items[0].area).to.eql('staff');
+      });
+      pm.test('the target is this account', () => pm.expect(page.items[0].target).to.eql({
+        type: 'user', display: 'self', id: pm.variables.get('staffId'), name: null,
+      }));
+      pm.test('no next page', () => pm.expect(page.nextCursor).to.eql(null));

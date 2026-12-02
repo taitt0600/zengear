@@ -1,0 +1,26 @@
+$kind: http-request
+description: |-
+  R-SEC-17 (DEC-134 (2)): one search covers at most 92 days; 93 are refused.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/activity/search'
+order: 13000
+headers:
+  - key: X-ZenGear-As
+    value: '{{managerEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "from": "{{longFrom}}", "to": "{{to}}" }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 400', () => pm.response.to.have.status(400));
+      const problem = pm.response.json();
+      pm.test('problem type /problems/validation', () => pm.expect(problem.type).to.eql('/problems/validation'));
+      pm.test('ruleId R-SEC-17', () => pm.expect(problem.ruleId).to.eql('R-SEC-17'));
+      pm.test('error RANGE_TOO_LONG at #/to', () => {
+        pm.expect(problem.errors.map(e => `${e.pointer} ${e.code}`)).to.include('#/to RANGE_TOO_LONG');
+      });

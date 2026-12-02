@@ -1,0 +1,25 @@
+$kind: http-request
+description: |-
+  Set-up of 22: an account the Store Manager does not manage.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff'
+order: 21000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "name": "Ngoài phạm vi {{run}}",
+      "joinedDate": "2026-10-01",
+      "roleIds": ["{{outsideRoleId}}"]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 201', () => pm.response.to.have.status(201));
+      pm.variables.set('outsiderId', pm.response.json().id);
