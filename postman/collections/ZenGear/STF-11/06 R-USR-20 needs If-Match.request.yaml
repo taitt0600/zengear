@@ -1,0 +1,21 @@
+$kind: http-request
+description: |-
+  Acceptance criterion 1: no If-Match is 428.
+method: PATCH
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}'
+order: 6000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "name": "Lê Thị Cũ", "joinedDate": "2026-11-03", "workPhone": null }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 428', () => pm.response.to.have.status(428));
+      pm.test('problem type /problems/if-match-required', () => pm.expect(pm.response.json().type).to.eql('/problems/if-match-required'));

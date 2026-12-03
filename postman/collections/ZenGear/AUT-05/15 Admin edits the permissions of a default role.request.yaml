@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  AC (DEC-095): the Admin edits the permissions of a default role; IT Support gets its staff permissions (DEC-128 (1)).
+  AC (DEC-095): the Admin edits the permissions of a default role; IT Support gets its staff permissions (DEC-128 (1), staff.update of DEC-132 (5)).
 method: PUT
 url: '{{baseUrl}}/api/v1/admin/roles/{{roleItSupport}}'
 order: 15000
@@ -16,7 +16,7 @@ body:
   content: |-
     {
       "name": "IT Support",
-      "permissionKeys": ["staff.read", "staff.create", "staff.disable"],
+      "permissionKeys": ["staff.read", "staff.create", "staff.update", "staff.disable"],
       "maxDiscountPercent": null,
       "managedRoleIds": {{itManaged}}
     }
@@ -25,4 +25,4 @@ scripts:
     language: text/javascript
     code: |-
       pm.test('status 200', () => pm.response.to.have.status(200));
-      pm.test('staff permissions', () => pm.expect(pm.response.json().permissionKeys).to.eql(['staff.create', 'staff.disable', 'staff.read']));
+      pm.test('staff permissions', () => pm.expect(pm.response.json().permissionKeys).to.eql(['staff.create', 'staff.disable', 'staff.read', 'staff.update']));

@@ -1,0 +1,29 @@
+$kind: http-request
+description: |-
+  Acceptance criterion 6, R-SEC-17, DEC-159: one staff.disabled (24); staff.updated for 04, 10, 27 and the new left
+  date of 28, none for the same date of 29.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/activity/search'
+order: 30000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "from": "{{from}}",
+      "to": "{{to}}",
+      "scope": "on",
+      "actions": ["staff.updated", "staff.disabled"]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      const actions = pm.response.json().items.map((e) => e.action);
+      pm.test('one lock', () => pm.expect(actions.filter((a) => a === 'staff.disabled')).to.have.lengthOf(1));
+      pm.test('four updates', () => pm.expect(actions.filter((a) => a === 'staff.updated')).to.have.lengthOf(4));

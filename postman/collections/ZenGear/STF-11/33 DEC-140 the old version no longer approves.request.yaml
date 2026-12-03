@@ -1,0 +1,17 @@
+$kind: http-request
+description: |-
+  DEC-140 (2): an approver who saw the account before the change is refused, so nobody approves data they did not see.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff/{{pendingId}}/approve'
+order: 33000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: If-Match
+    value: '{{pendingEtag}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 412', () => pm.response.to.have.status(412));
+      pm.test('problem type /problems/precondition-failed', () => pm.expect(pm.response.json().type).to.eql('/problems/precondition-failed'));

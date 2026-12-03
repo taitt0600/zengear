@@ -1,0 +1,24 @@
+$kind: http-request
+description: |-
+  Acceptance criterion 1, R-SEC-12: the Store Manager manages the Cashier; a null work phone clears it.
+method: PATCH
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}'
+order: 10000
+headers:
+  - key: X-ZenGear-As
+    value: '{{managerEmail}}'
+  - key: If-Match
+    value: '{{etag}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "name": "Lê Thị Sửa", "joinedDate": "2026-11-03", "workPhone": null }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      pm.test('the work phone is cleared', () => pm.expect(pm.response.json().workPhone).to.eql(null));
+      pm.variables.set('etag', pm.response.headers.get('ETag'));

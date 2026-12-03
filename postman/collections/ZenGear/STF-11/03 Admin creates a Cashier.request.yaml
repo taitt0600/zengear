@@ -1,0 +1,32 @@
+$kind: http-request
+description: |-
+  Set-up: an ACTIVE Cashier of this run, the account the folder edits.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff'
+order: 3000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "name": "Lê Văn Sửa",
+      "joinedDate": "2026-11-02",
+      "workPhone": "0900000101",
+      "roleIds": ["{{roleCashier}}"]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 201', () => pm.response.to.have.status(201));
+      const staff = pm.response.json();
+      pm.test('ACTIVE', () => pm.expect(staff.status).to.eql('ACTIVE'));
+      pm.variables.set('staffId', staff.id);
+      pm.variables.set('staffCode', staff.employeeCode);
+      pm.variables.set('staffUsername', staff.username);
+      pm.variables.set('staffEmail', staff.email);
+      pm.variables.set('etag', pm.response.headers.get('ETag'));

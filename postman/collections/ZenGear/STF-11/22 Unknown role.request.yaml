@@ -1,0 +1,24 @@
+$kind: http-request
+description: |-
+  A role id that names no role is 400 on roleIds.
+method: PUT
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/roles'
+order: 22000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: If-Match
+    value: '*'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "roleIds": ["0199a0ff-0000-7000-8000-000000000000"] }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 400', () => pm.response.to.have.status(400));
+      pm.test('problem type /problems/validation', () => pm.expect(pm.response.json().type).to.eql('/problems/validation'));
+      pm.test('errors hold #/roleIds ROLE_NOT_FOUND', () => pm.expect(pm.response.json().errors.map((e) => `${e.pointer} ${e.code}`)).to.include('#/roleIds ROLE_NOT_FOUND'));

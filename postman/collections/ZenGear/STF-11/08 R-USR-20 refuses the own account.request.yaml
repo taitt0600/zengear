@@ -1,0 +1,24 @@
+$kind: http-request
+description: |-
+  Acceptance criterion 4, R-USR-20: nobody edits their own account here.
+method: PATCH
+url: '{{baseUrl}}/api/v1/admin/staff/{{adminId}}'
+order: 8000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: If-Match
+    value: '*'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "name": "Trần Minh Khoa", "joinedDate": "2026-01-01", "workPhone": null }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 409', () => pm.response.to.have.status(409));
+      pm.test('problem type /problems/own-account-not-editable', () => pm.expect(pm.response.json().type).to.eql('/problems/own-account-not-editable'));
+      pm.test('ruleId R-USR-20', () => pm.expect(pm.response.json().ruleId).to.eql('R-USR-20'));

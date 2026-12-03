@@ -1,0 +1,28 @@
+$kind: http-request
+description: |-
+  Acceptance criterion 2, R-USR-20: the Cashier role is removed, Warehouse Keeper and Sales Consultant added.
+method: PUT
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/roles'
+order: 16000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: If-Match
+    value: '{{etag}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "roleIds": ["{{roleWarehouseKeeper}}", "{{roleSalesConsultant}}"] }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      const staff = pm.response.json();
+      pm.test('the new role set', () => pm.expect(staff.roles.map((r) => r.id).sort()).to.eql(
+        [pm.variables.get('roleWarehouseKeeper'), pm.variables.get('roleSalesConsultant')].sort()));
+      const etag = pm.response.headers.get('ETag');
+      pm.test('a new ETag', () => pm.expect(etag).to.not.eql(pm.variables.get('etag')));
+      pm.variables.set('etag', etag);

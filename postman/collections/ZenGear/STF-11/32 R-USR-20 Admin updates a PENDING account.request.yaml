@@ -1,0 +1,27 @@
+$kind: http-request
+description: |-
+  R-USR-20: a PENDING account takes new details and stays PENDING; its version moves (DEC-140 (2)).
+method: PATCH
+url: '{{baseUrl}}/api/v1/admin/staff/{{pendingId}}'
+order: 32000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: If-Match
+    value: '{{pendingEtag}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "name": "Đinh Văn Đợi", "joinedDate": "2026-11-17", "workPhone": null }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      pm.test('still PENDING with the new name', () => {
+        pm.expect(pm.response.json().status).to.eql('PENDING');
+        pm.expect(pm.response.json().name).to.eql('Đinh Văn Đợi');
+      });
+      pm.test('a new ETag', () => pm.expect(pm.response.headers.get('ETag')).to.not.eql(pm.variables.get('pendingEtag')));

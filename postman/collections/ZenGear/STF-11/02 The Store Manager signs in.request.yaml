@@ -1,0 +1,15 @@
+$kind: http-request
+description: |-
+  The Store Manager of the fixtures signs in; its account is outside the scope of the IT Support (09).
+method: GET
+url: '{{baseUrl}}/api/v1/admin/me'
+order: 2000
+headers:
+  - key: X-ZenGear-As
+    value: '{{managerEmail}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      pm.variables.set('managerId', pm.response.json().id);

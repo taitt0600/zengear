@@ -1,0 +1,22 @@
+$kind: http-request
+description: |-
+  No staff account with this id is 404.
+method: PATCH
+url: '{{baseUrl}}/api/v1/admin/staff/0199a0ff-0000-7000-8000-000000000000'
+order: 12000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: If-Match
+    value: '*'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "name": "Không Có", "joinedDate": "2026-11-03", "workPhone": null }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 404', () => pm.response.to.have.status(404));

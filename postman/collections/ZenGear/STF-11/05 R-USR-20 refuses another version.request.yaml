@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  Acceptance criterion 1: an If-Match the account no longer has is 412.
+method: PATCH
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}'
+order: 5000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: If-Match
+    value: '{{etagOld}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "name": "Lê Thị Cũ", "joinedDate": "2026-11-03", "workPhone": null }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 412', () => pm.response.to.have.status(412));
+      pm.test('problem type /problems/precondition-failed', () => pm.expect(pm.response.json().type).to.eql('/problems/precondition-failed'));

@@ -1,0 +1,29 @@
+$kind: http-request
+description: |-
+  Acceptance criterion 5, R-SEC-17: two staff.updated (04, 10) and one staff.roles_changed (16) on the account; the
+  refusals recorded nothing.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/activity/search'
+order: 23000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "from": "{{from}}",
+      "to": "{{to}}",
+      "scope": "on",
+      "actions": ["staff.updated", "staff.roles_changed"]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      const actions = pm.response.json().items.map((e) => e.action).sort();
+      pm.test('two updates and one change of roles', () => pm.expect(actions).to.eql(
+        ['staff.roles_changed', 'staff.updated', 'staff.updated']));

@@ -1,0 +1,21 @@
+$kind: http-request
+description: |-
+  Set-up of the DISABLED cases: disabled with the left date 2026-11-20 (STF-02).
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/disable'
+order: 24000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "leftDate": "2026-11-20" }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      pm.test('DISABLED', () => pm.expect(pm.response.json().status).to.eql('DISABLED'));

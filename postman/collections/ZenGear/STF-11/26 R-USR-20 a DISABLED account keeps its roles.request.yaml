@@ -1,0 +1,24 @@
+$kind: http-request
+description: |-
+  Acceptance criterion 4, R-USR-20: the roles of a DISABLED account do not change.
+method: PUT
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/roles'
+order: 26000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: If-Match
+    value: '*'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "roleIds": ["{{roleCashier}}"] }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 409', () => pm.response.to.have.status(409));
+      pm.test('problem type /problems/roles-of-disabled-account', () => pm.expect(pm.response.json().type).to.eql('/problems/roles-of-disabled-account'));
+      pm.test('ruleId R-USR-20', () => pm.expect(pm.response.json().ruleId).to.eql('R-USR-20'));
