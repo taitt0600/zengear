@@ -95,9 +95,8 @@ the user's own): the button at the end of the row "Vai trò" of the card "Tài k
 role of `GET /api/v1/admin/staff/assignable-roles` (the roles the user may give, R-SEC-12, gap 2), the account's roles ticked, in the API's order; at least one is
 required (*Conventions*, **Required fields**). An account in the user's scope holds only roles of that list (R-SEC-12:
 every role of the account is in the scope), so the dialog shows all of its roles; an account outside it gets 409. That
-endpoint asks for `staff.create` today, which the Store Manager, a default holder of `staff.update`, does not hold: the
-pull request #349 leaves this open as a Needs decision item (opening it to `staff.update` too), and STF-11 builds the
-dialog as that answer says. "Lưu" sends `PUT
+endpoint accepts `staff.create` or `staff.update` (STF-11, DEC-160), so the Store Manager, a default holder of `staff.update`
+without `staff.create`, gets the list; it only fills the dialog, and PUT checks every role. "Lưu" sends `PUT
 /api/v1/admin/staff/{id}/roles` with the whole set and the `If-Match` of the loaded account; after a 200 the dialog
 closes and the account shows as returned, with the toast "Đã cập nhật vai trò."; the staff member's permissions follow
 at their next request (R-SEC-07). A DISABLED account keeps its roles (the API answers 409), so its row has no action.
@@ -281,7 +280,7 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   by its action, in place of `staff-approve-dialog.tsx`, `staff-reject-dialog.tsx` and `staff-withdraw-dialog.tsx`;
   these names replace the old ones in the bullets above and below. Approved by the merge of the pull request that
   wrote this bullet.
-- **Change of 2026-12-03, #349** (issue #272, STF-11; DEC-132, DEC-145, R-USR-20, R-USR-21, R-USR-24; DEC-141 (3)): on
+- **Change of 2026-12-03, #349** (issue #272, STF-11; DEC-132, DEC-145, DEC-160, R-USR-20, R-USR-21, R-USR-24; DEC-141 (3)): on
   the one page of this canvas, canvas version `1796273558-6877` (the version approved before it: `1794731137-483d`; the
   ids in between were openings and type releases, which no Layout approved), drawn with the design system of 2026-12-03
   (commit 228aa26); every artboard whose drawing changed is named `[Đổi 03/12/2026 · #349]`; approved by the merge of
@@ -355,7 +354,7 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
     đăng nhập và email" and its confirmation (gaps 5 and 7), as the change of #349 draws them, and on SCR-STF-01 the item
     "Sửa vai trò" of the menu of an ACTIVE row. The roles field `staff-create-roles-field.tsx` and its keys under
     `staff.create` are made by whichever comes first of STF-11 and the web-only run of STF-01 (SCR-STF-02), which is
-    not built yet; the dialog's source of roles follows the answer to the Needs decision item of #349.
+    not built yet; the dialog's roles come from `assignable-roles`, which STF-11 opens to `staff.update` (DEC-160).
   - STF-12: the row of the last reset link, "Gửi link đặt lại mật khẩu" and its confirmation (gap 9), after the
     Layout pull request that changes its two texts.
   - STF-13: the activity card (gap 10), built.
@@ -765,7 +764,7 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   │   │                                  (`staff-create-roles-field.tsx`, the same module, with its loading, empty and
   │   │                                  error states and `staff.create.rolesHint`; its empty and error descriptions
   │   │                                  props, here `rolesDialog.noRolesDescription` and `.rolesErrorDescription`)
-  │   │                                  fed by the assignable roles (Needs decision of #349), the account's roles
+  │   │                                  fed by the assignable roles (DEC-160), the account's roles
   │   │                                  ticked; a 409 with an item on the roles under the group; a submit with none ticked shows
   │   │                                  `staff.create.validation.rolesRequired` (above 20, `.rolesTooMany`) as its
   │   │                                  FieldError and focuses the first box; the corner close button in a Tooltip
