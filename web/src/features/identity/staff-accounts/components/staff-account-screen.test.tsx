@@ -12,7 +12,11 @@ vi.mock('@/lib/auth/session', () => ({}))
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }))
 vi.mock('sonner', () => ({ toast }))
 // The notice of a PENDING account holds the router, for after a rejection.
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => '/admin/staff/x',
+  useSearchParams: () => new URLSearchParams(),
+}))
 
 const details = () => screen.getByRole('region', { name: 'Hồ sơ nhân viên' })
 const account = () => screen.getByRole('region', { name: 'Tài khoản' })
@@ -44,7 +48,7 @@ describe('the staff account page', () => {
     expect(within(details()).getByText('LH')).toBeInTheDocument()
     expect(
       within(account()).getByText(
-        'Email đăng nhập, vai trò, trạng thái và mật khẩu của tài khoản.',
+        'Tên đăng nhập, email, vai trò, trạng thái và mật khẩu của tài khoản.',
       ),
     ).toBeVisible()
     expect(value(account(), 'Email đăng nhập')).toHaveTextContent('haltzg260002@zengear.test')

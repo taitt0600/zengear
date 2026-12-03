@@ -157,7 +157,12 @@ test('the Admin locks and restores an account from its row, and has no command o
   expect(await noSidewaysScroll(page)).toBe(true)
   await menuOf(row).click()
   const menu = page.getByRole('menu')
-  await expect(menu.getByRole('menuitem')).toHaveText(['Xem chi tiết', 'Khóa tài khoản'])
+  // "Sửa vai trò" on an ACTIVE row of another user (STF-11, the Layout of SCR-STF-01).
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    'Xem chi tiết',
+    'Sửa vai trò',
+    'Khóa tài khoản',
+  ])
   expect(await noSidewaysScroll(page)).toBe(true)
   // The screenshot shows the destructive item under the pointer: its text on its red ground (globals.test.ts).
   await menu.getByRole('menuitem', { name: 'Khóa tài khoản' }).hover()

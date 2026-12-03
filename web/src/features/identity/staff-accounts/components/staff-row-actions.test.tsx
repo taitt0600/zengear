@@ -89,6 +89,20 @@ describe('the menu of a row', () => {
     expect(await openMenu('Trần Minh Khoa')).toEqual(['Xem chi tiết'])
   })
 
+  it('R_USR_20 offers "Sửa vai trò" on an active row of another user with staff.update, a link to SCR-STF-03 with its dialog', async () => {
+    render(['staff.read', 'staff.update'], owner.id)
+
+    expect(await openMenu('Bán hàng')).toEqual(['Xem chi tiết', 'Sửa vai trò'])
+    expect(screen.getByRole('menuitem', { name: 'Sửa vai trò' })).toHaveAttribute(
+      'href',
+      `/admin/staff/${seller.id}?edit=roles`,
+    )
+    await userEvent.keyboard('{Escape}')
+    expect(await openMenu('Lê Thu Hà')).toEqual(['Xem chi tiết'])
+    await userEvent.keyboard('{Escape}')
+    expect(await openMenu('Trần Minh Khoa')).toEqual(['Xem chi tiết'])
+  })
+
   it('offers to lock an active account and to restore or lock again a disabled one', async () => {
     render()
 

@@ -149,7 +149,8 @@
         "withdraw": "Thu hồi",
         "approveLabel": "Duyệt {name}",
         "rejectLabel": "Từ chối {name}",
-        "withdrawLabel": "Thu hồi {name}"
+        "withdrawLabel": "Thu hồi {name}",
+        "editRoles": "Sửa vai trò"
       },
       "status": {
         "all": "Tất cả",
@@ -194,8 +195,10 @@
       "workPhone": "SĐT công việc",
       "accountCard": {
         "title": "Tài khoản",
-        "description": "Email đăng nhập, vai trò, trạng thái và mật khẩu của tài khoản.",
-        "email": "Email đăng nhập"
+        "description": "Tên đăng nhập, email, vai trò, trạng thái và mật khẩu của tài khoản.",
+        "email": "Email đăng nhập",
+        "username": "Tên đăng nhập",
+        "editRoles": "Sửa vai trò"
       },
       "status": {
         "description": "Tài khoản bị khóa không đăng nhập được; khôi phục để nhân viên dùng lại.",
@@ -243,12 +246,12 @@
       },
       "rejectDialog": {
         "title": "Từ chối tài khoản này?",
-        "description": "Tài khoản chờ duyệt bị xóa cùng hồ sơ và vai trò, không hoàn tác được. Muốn dùng lại email này, hãy tạo tài khoản mới.",
+        "description": "Tài khoản chờ duyệt bị xóa cùng hồ sơ và vai trò, không hoàn tác được. Mã nhân viên đã cấp không được dùng lại.",
         "submit": "Từ chối tài khoản"
       },
       "withdrawDialog": {
         "title": "Thu hồi tài khoản này?",
-        "description": "Tài khoản chờ duyệt bị xóa cùng hồ sơ và vai trò, không hoàn tác được. Email và mã nhân viên được giải phóng để bạn tạo lại tài khoản đúng thông tin.",
+        "description": "Tài khoản chờ duyệt bị xóa cùng hồ sơ và vai trò, không hoàn tác được. Mã nhân viên đã cấp không được dùng lại: tài khoản bạn tạo lại sẽ có mã, tên đăng nhập và email mới.",
         "submit": "Thu hồi tài khoản"
       },
       "summary": {
@@ -332,6 +335,39 @@
           "deletedAccount": "Tài khoản đã xóa",
           "deletedRole": "Vai trò đã xóa"
         }
+      },
+      "update": "Cập nhật thông tin",
+      "updateSheet": {
+        "title": "Cập nhật thông tin nhân viên",
+        "description": "Sửa họ tên, số điện thoại và ngày vào làm. Mã nhân viên không bao giờ đổi; vai trò sửa ở phần Tài khoản.",
+        "nameHint": "Tối đa 100 ký tự. Tên đăng nhập và email không đổi theo họ tên.",
+        "workPhoneHint": "Từ 8 đến 15 chữ số, có thể bắt đầu bằng +.",
+        "workPhonePlaceholder": "0901234567",
+        "joinedDateHint": "Ngày nhân viên bắt đầu làm việc, có thể là ngày sắp tới. Mã nhân viên giữ nguyên khi đổi ngày này.",
+        "joinedDateRequired": "Vui lòng chọn ngày vào làm.",
+        "submit": "Lưu"
+      },
+      "updated": "Đã cập nhật thông tin.",
+      "rolesDialog": {
+        "title": "Sửa vai trò",
+        "description": "Vai trò quyết định {name} được làm gì trong hệ thống. Thay đổi có hiệu lực từ thao tác kế tiếp của nhân viên.",
+        "noRolesDescription": "Vai trò của bạn chưa được giao quản lý vai trò nào, nên chưa sửa được vai trò. Liên hệ quản trị viên để được cấp.",
+        "rolesErrorDescription": "Chưa tải được danh sách vai trò, nên chưa sửa được vai trò. Thử lại sau.",
+        "submit": "Lưu"
+      },
+      "rolesUpdated": "Đã cập nhật vai trò."
+    },
+    "create": {
+      "rolesHint": "Chọn ít nhất một vai trò. Danh sách chỉ có các vai trò bạn được phép gán.",
+      "validation": {
+        "nameRequired": "Vui lòng nhập họ tên.",
+        "nameTooLong": "Họ tên tối đa 100 ký tự.",
+        "workPhoneInvalid": "SĐT công việc gồm 8 đến 15 chữ số, có thể bắt đầu bằng dấu +.",
+        "rolesRequired": "Vui lòng chọn ít nhất một vai trò.",
+        "rolesTooMany": "Chọn tối đa 20 vai trò."
+      },
+      "noRoles": {
+        "title": "Bạn chưa được phép gán vai trò nào."
       }
     }
   },
@@ -361,7 +397,9 @@
       "nextMonth": "Tháng sau",
       "nav": "Chọn tháng",
       "today": "hôm nay",
-      "selected": "đã chọn"
+      "selected": "đã chọn",
+      "monthDropdown": "Chọn tháng",
+      "yearDropdown": "Chọn năm"
     }
   }
 }

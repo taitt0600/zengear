@@ -2,18 +2,27 @@
 
 import { useTranslations } from 'next-intl'
 import { ProfilePhoto } from '@/components/app/profile-photo'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useStaffAccountState } from '../hooks/staff-account-context'
 import { useDay } from '../hooks/use-staff-texts'
 import { StaffAccountRow } from './staff-account-row'
+import { StaffUpdateAction } from './staff-update-action'
 
 const SKELETON_WIDTHS = ['w-56', 'w-20', 'w-28', 'w-24', 'w-24']
 
 /**
  * The card "Hồ sơ nhân viên" of SCR-STF-03: the staff profile, each empty value "—", and the photo block (the initials
  * until gap 8). A `section` the section navigation reaches (`#info`), also while it is Skeleton, so that the observer
- * finds it; named by its h2 once loaded. "Cập nhật thông tin" in its CardAction comes with gap 7. From `@xl` of the card
+ * finds it; named by its h2 once loaded. "Cập nhật thông tin" in its CardAction (STF-11), below `@xl` of the card at full width
+ * under the description. From `@xl` of the card
  * the photo sits in a column of its own at the right, below it centred above the rows; it comes first in the DOM, as
  * the narrow layout shows it. Nothing when the account cannot show (the heading shows why).
  */
@@ -51,6 +60,9 @@ export function StaffAccountDetailsSection() {
                 </h2>
               </CardTitle>
               <CardDescription>{t('staff.account.info.description')}</CardDescription>
+              <CardAction className="@max-xl/card-header:col-start-1 @max-xl/card-header:row-span-1 @max-xl/card-header:row-start-3 @max-xl/card-header:justify-self-stretch @max-xl/card-header:*:w-full">
+                <StaffUpdateAction />
+              </CardAction>
             </>
           ) : (
             <>
