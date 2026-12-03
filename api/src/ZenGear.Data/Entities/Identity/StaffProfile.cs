@@ -69,6 +69,31 @@ public class StaffProfile
         UpdatedAt = now;
     }
 
+    /// <summary>
+    /// Changes the joined date and the work phone (R-USR-20); the employee code and the username never follow them
+    /// (R-USR-24). Called by <see cref="User.UpdateStaffDetails"/> only.
+    /// </summary>
+    /// <returns>Whether a value changed; nothing is stamped otherwise.</returns>
+    /// <exception cref="ArgumentException"><paramref name="joinedDate"/> is after <see cref="LeftDate"/> (R-USR-07).</exception>
+    internal bool UpdateDetails(DateOnly joinedDate, string? workPhone, Guid updatedBy, DateTimeOffset now)
+    {
+        if (joinedDate > LeftDate)
+        {
+            throw new ArgumentException("R-USR-07: the joined date cannot be after the left date.", nameof(joinedDate));
+        }
+
+        if (joinedDate == JoinedDate && workPhone == WorkPhone)
+        {
+            return false;
+        }
+
+        JoinedDate = joinedDate;
+        WorkPhone = workPhone;
+        UpdatedBy = updatedBy;
+        UpdatedAt = now;
+        return true;
+    }
+
     /// <summary>The staff member is employed again (<c>left_date</c> NULL); called by <see cref="User.Restore"/> only.</summary>
     internal void ClearLeftDate(Guid updatedBy, DateTimeOffset now)
     {

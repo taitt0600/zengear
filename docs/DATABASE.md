@@ -2039,7 +2039,7 @@ Table activity_events {
   id uuid [not null, default: `uuidv7()`]
   occurred_at timestamptz [not null, default: `now()`, note: 'partition key: one partition per UTC month, dropped after 2 years (DEC-134 (3))']
   actor_user_id uuid [null, note: 'staff account that acted; NULL: the system (R-SEC-17)']
-  action varchar(64) [not null, note: 'ActivityCatalog: auth.sign_in | account.name_changed | account.password_changed | staff.created | staff.approved | staff.rejected | staff.withdrawn | staff.disabled | staff.restored | role.created | role.updated | role.deleted; each feature adds its own (DEC-134, DEC-158 (4))']
+  action varchar(64) [not null, note: 'ActivityCatalog: auth.sign_in | account.name_changed | account.password_changed | staff.created | staff.approved | staff.rejected | staff.withdrawn | staff.disabled | staff.restored | staff.updated | staff.roles_changed | role.created | role.updated | role.deleted; each feature adds its own (DEC-134, DEC-158 (4))']
   area varchar(32) [not null, note: 'group of the action: auth | account | staff | role (DEC-158 (4))']
   target_type varchar(32) [null, note: 'user | role; NULL when the action has no target (auth.sign_in)']
   target_id uuid [null]
