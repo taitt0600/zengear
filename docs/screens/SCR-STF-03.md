@@ -7,7 +7,8 @@ Loaded from `GET /api/v1/admin/staff/{id}`: name, username, email, employee code
 roles, and whether the default password is changed (`mustChangePassword`). STF-01 creates it, STF-02 disables and restores it, STF-09 approves and rejects it, STF-10 edits the HR profile below
 and STF-13 lists its activity (gap 10, closed). STF-11 (DEC-132, DEC-145) edits the staff profile ("Cập nhật thông
 tin") and the roles ("Sửa vai trò"), and STF-16 (DEC-145, DEC-161) regenerates the username and the email ("Sinh lại
-tên đăng nhập và email"): the change of #349 designs these parts, which wait for their web parts (gaps 5 and 7). The photo waits for gap 8 (STF-10)
+tên đăng nhập và email"): the change of #349 designs these parts; STF-11 built its own (gap 7, closed), and STF-16's
+waits for its web part (gap 5). The photo waits for gap 8 (STF-10)
 and the password reset link for gap 9.
 
 The page groups what it shows by where it belongs (the owner's request of 2026-11-13): the card "Hồ sơ nhân viên" holds
@@ -304,7 +305,7 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   - **Visibility** (from `permissions` of `GET /api/v1/admin/me`; the API decides): "Cập nhật thông tin" with
     `staff.update` on PENDING, ACTIVE and DISABLED; "Sửa vai trò" with `staff.update` on PENDING and ACTIVE; "Sinh lại
     tên đăng nhập và email" with `staff.email.update` on PENDING and ACTIVE; none on the user's own account (409, R-USR-20, R-USR-21), and none on ANONYMIZED, which is final (R-USR-03; the
-    refusal of the API is confirmed when STF-11 is built). An account outside the user's scope gets the 409 of the answers table.
+    refusal of the API, 409 `account-anonymized`, is confirmed by STF-11). An account outside the user's scope gets the 409 of the answers table.
   - **Required fields**: the sheet marks "Họ tên" and "Ngày vào làm"; the dialog "Sửa vai trò" marks its legend "Vai
     trò" with ` *` and shows `admin.requiredNote` under its description; a submit with no role ticked shows its error
     under the group and moves the focus to the first box, as SCR-STF-02 does. The confirmation of "Sinh lại" has no

@@ -6,8 +6,8 @@ gap is built once the gap is closed. A closed gap keeps its number, since other 
 1. **Permissions of the signed-in user** — closed. `GET` and `PATCH /api/v1/admin/me` return `permissions`: the
    permission keys the user's roles grant, sorted, without scope or role names (AUT-04, R-SEC-03). The web uses them
    only to hide menus and buttons (`docs/FRONTEND.md`, Authentication); a change of roles shows at the next call.
-2. **Roles to choose from** — closed for SCR-STF-02: `GET /api/v1/admin/staff/assignable-roles` (`staff.create`;
-   STF-11 adds `staff.update`, DEC-160) lists the staff roles the caller may give, its manageable set (R-SEC-12,
+2. **Roles to choose from** — closed for SCR-STF-02 and the dialog "Sửa vai trò" of SCR-STF-03: `GET
+   /api/v1/admin/staff/assignable-roles` (`staff.create` or `staff.update`, DEC-160) lists the staff roles the caller may give, its manageable set (R-SEC-12,
    AUT-05); `GET /api/v1/admin/roles` lists
    every role for `role.read`, held by the Admin only. Still open for the role filter of SCR-STF-01: a holder of
    `staff.read` without `role.read` (the Store Manager) has no endpoint that lists the roles. Settled by DEC-136
@@ -29,14 +29,11 @@ gap is built once the gap is closed. A closed gap keeps its number, since other 
    /api/v1/admin/business-locations` needs `business_location.update` and no endpoint every signed-in staff member may
    read returns it; the menu shows "ZenGear" (message `app.name`) until then. Settled by DEC-136 (`GET
    /api/v1/admin/store`, added to AUT-04); closes when the pull request of AUT-04 that builds it merges.
-7. **Updating a staff account's profile.** No endpoint changes a staff member's name, work phone, joined date or
-   roles. The Layout of SCR-STF-03 draws the action and its information sheet ahead, at the owner's request. Settled
-   by DEC-132 (`staff.update`); closes when STF-11 merges. DEC-145 (3) makes the employee code immutable (R-USR-20,
-   R-USR-24): the sheet drawn ahead edits it, so a Layout pull request of SCR-STF-03 takes it out of the sheet before
-   STF-11 builds it. The change of #349 of SCR-STF-03 takes the code out of the sheet and draws the role editing; the row
-   action "Sửa vai trò" of SCR-STF-01, on an ACTIVE row, only opens that dialog on SCR-STF-03. The dialog lists the
-   roles of `GET /api/v1/admin/staff/assignable-roles`, which STF-11 opens to `staff.update` (DEC-160), so the Store
-   Manager, who holds `staff.update` but not `staff.create`, can use it.
+7. **Updating a staff account's profile** — closed. STF-11 built `PATCH /api/v1/admin/staff/{id}` (the name, work
+   phone and joined date; the employee code, username and email never change with them, R-USR-20, R-USR-24) and `PUT
+   /api/v1/admin/staff/{id}/roles` (`staff.update`, DEC-132), with the sheet "Cập nhật thông tin" and the dialog "Sửa vai
+   trò" of SCR-STF-03 and the row action "Sửa vai trò" of SCR-STF-01, which opens that dialog. The dialog lists the
+   roles of `GET /api/v1/admin/staff/assignable-roles`, which STF-11 opened to `staff.update` (DEC-160).
 8. **A staff member's photo.** Neither `users` nor `staff_profiles` holds a photo, and no endpoint uploads one.
    SCR-STF-03 and SCR-ACC-01 show the initials in an Avatar until then. Settled by DEC-130 (the manager with
    `staff.pii.update` on SCR-STF-03, the staff member through `/me` on SCR-ACC-01) and DEC-131 (the private storage);
