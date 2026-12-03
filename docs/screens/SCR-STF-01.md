@@ -51,9 +51,10 @@ the URL (`status`, `roleId`, `joinedFrom`, `joinedTo`, `leftFrom`, `leftTo`, `la
   SCR-STF-03 with the same request; a field error shows in the dialog, every other problem in a toast, and a 404, a 409
   `concurrency-conflict`, a 500 or no answer also reload the list (`hooks/use-staff-status.ts` invalidates the list
   then too); after a 200 the list reloads. On a PENDING row, "Duyệt tài khoản" and "Từ chối" by the rule of the tab Chờ
-  duyệt, never "Khóa tài khoản" (R-USR-17: 409). Drawn ahead for gap 7, at the owner's request: "Sửa vai trò" on an
-  ACTIVE or DISABLED row of another user, with `staff.update`, which only opens SCR-STF-03 with its role dialog open;
-  the dialog is drawn by the Layout of SCR-STF-03 for STF-11, never a second time here, and nothing edits roles in bulk.
+  duyệt, never "Khóa tài khoản" (R-USR-17: 409). For STF-11 (gap 7), at the owner's request: "Sửa vai trò" on an ACTIVE row of another user, with `staff.update`, which
+  only opens SCR-STF-03 with its role dialog open (`/admin/staff/{id}?edit=roles`); a DISABLED account keeps its roles
+  (R-USR-20) and a PENDING one has them edited on its page; the dialog is drawn by the Layout of SCR-STF-03 (the change
+  of #349), never a second time here, and nothing edits roles in bulk.
 - **Several accounts at once** (STF-07, STF-08, DEC-127 (5)): a selected row is highlighted; the header checkbox
   selects or clears every selectable row of the page. With one or more selected, a bar above the table says "Đã chọn
   {count} tài khoản" with "Bỏ chọn" and, by tab and permission: "Xuất {count}" (`staff.export`), "Khôi phục {count}"
@@ -186,9 +187,8 @@ A 400 on a value of the URL means the URL was edited by hand: the list falls bac
   - **Texts** (`messages/vi.json`, under `staff.list`, all *new*, built with gap 16): `bulk.withdraw` "Thu hồi
     {count}" (Undo2Icon), `bulk.selectAllWithdraw` "Chọn mọi tài khoản thu hồi được trong trang" (the header
     checkbox of a user without `staff.approve`), `bulk.withdrawDialog.title` "Thu hồi {count} tài khoản?",
-    `.description` "Các tài khoản chờ duyệt bị xóa cùng hồ sơ và vai trò, không hoàn tác được; email và mã nhân viên
-    được giải phóng để bạn tạo lại. Hệ thống thu hồi từng tài khoản; tài khoản nào không thu hồi được sẽ giữ nguyên và
-    có lý do trong kết quả.", `.submit` "Thu hồi {count} tài khoản", `.list` "Tài khoản sẽ thu hồi";
+    `.description` "Các tài khoản chờ duyệt bị xóa cùng hồ sơ và vai trò, không hoàn tác được; mã nhân viên đã cấp không được dùng lại, nên tài khoản tạo lại có mã, tên đăng nhập và email mới. Hệ thống thu hồi từng tài khoản; tài khoản nào không thu hồi được sẽ giữ nguyên và
+    có lý do trong kết quả." (changed by #349), `.submit` "Thu hồi {count} tài khoản", `.list` "Tài khoản sẽ thu hồi";
     `jobs.progress.withdraw` "Đang thu hồi {count} tài khoản", `jobs.result.withdraw` "Đã thu hồi {done} trên {count}
     tài khoản" (also the toast, with a final "."), `jobs.result.done.withdraw` "Đã thu hồi". The state texts are those
     of the first design (`staff.list.empty.*`, `admin.retry`, the texts of **Errors**).
@@ -213,13 +213,21 @@ A 400 on a value of the URL means the URL was edited by hand: the list falls bac
   from `@/hooks/use-pending-staff-count.ts`, shared with the menu of SCR-ADM-01, in place of
   `features/identity/staff-accounts/hooks/use-pending-count.ts`. These names replace the old ones in the bullets
   above. Approved by the merge of the pull request that wrote this bullet.
+- **Change of 2026-12-03, #349** (issue #272, the change of the same date of SCR-STF-03; R-USR-20, R-USR-24; DEC-141
+  (3)): on the one page of this canvas, canvas version `1796272436-0227` (the version approved before it:
+  `1794731134-d09f`), drawn with the design system of 2026-12-03 (commit 228aa26); the artboards it changes are named
+  `[Đổi 03/12/2026 · #349]` and its note `change-349` replaces `change-158`; approved by the merge of the pull request
+  that wrote this bullet. "Sửa vai trò" of the row menu shows on an ACTIVE row only (a DISABLED account keeps its roles,
+  R-USR-20; artboards `Main` and `RowMenu`, and the note `roles`), and opens `/admin/staff/{id}?edit=roles`. The
+  confirmation "Từ chối" (`Reject`, and `Dark`) and the confirmation of "Thu hồi {count}" (`BulkWithdraw`) no longer
+  promise that the email or the employee code can be used again (R-USR-24): their new texts are in the bullets above. No
+  `add`; theme and component tree unchanged but for that item.
 - **Builds**: the screen exists in `web/`, so each feature's run builds its part of this Layout in its `feat` pull
   request, in the order of the plan (`AGENTS.md`, *Work state*): STF-09 the status links, the tab Chờ duyệt, the column Email moved under
   the name, the badge Chờ duyệt and the PENDING items of the row menu; STF-06 the search over the API, the filters, the
   chips, the column Đăng nhập gần nhất, "Chưa đổi mật khẩu", the page size and the numbered pages; STF-07 the checkbox
   column, the bar with "Khóa" and "Khôi phục", the progress and the result; STF-08 "Xuất CSV", "Xuất {count}" and the
-  file dialog. The creator columns and `canApprove` wait for gap 13. "Sửa vai trò" waits for STF-11 and the Layout of
-  SCR-STF-03 that draws its dialog; the approval of several accounts waits for gap 12, and their withdrawal for gap 16.
+  file dialog. The creator columns and `canApprove` wait for gap 13. "Sửa vai trò" is built by STF-11 with the dialog that the change of #349 of SCR-STF-03 draws; the approval of several accounts waits for gap 12, and their withdrawal for gap 16.
   From the change of #158: STF-09 builds the frame's submenu and breadcrumb (with SCR-ADM-01) and the list's states
   under its tabs, with the Empty's "Thêm nhân viên" and the error's "Thử lại" as Button `outline`; STF-07 builds
   the mark of "Khóa {count}" and, after STF-09, the bulk withdrawal (gap 16).
@@ -262,8 +270,7 @@ A 400 on a value of the URL means the URL was edited by hand: the list falls bac
     `actions.reject` "Từ chối" (*new*); `staff.account.approveDialog.title` "Duyệt tài khoản này?", `.description` "Tài
     khoản được kích hoạt với mật khẩu mặc định. Nhân viên phải đổi mật khẩu ở lần đăng nhập đầu tiên." and `.submit`
     "Duyệt"; `staff.account.rejectDialog.title` "Từ chối tài khoản này?", `.description` "Tài khoản chờ duyệt bị xóa
-    cùng hồ sơ và vai trò, không hoàn tác được. Muốn dùng lại email này, hãy tạo tài khoản mới." and `.submit` "Từ chối
-    tài khoản" (*new*); the rows `staff.account.summary.name` "Họ tên", `.email` "Email", `.roles` "Vai trò",
+    cùng hồ sơ và vai trò, không hoàn tác được. Mã nhân viên đã cấp không được dùng lại." (changed by #349) and `.submit` "Từ chối tài khoản" (*new*); the rows `staff.account.summary.name` "Họ tên", `.email` "Email", `.roles` "Vai trò",
     `.createdBy` "Người tạo" and its value `.createdByValue` "{name} · {time}" (*new*); `staff.account.cancel` "Hủy"
     (existing); the toasts `staff.account.approved` "Đã duyệt tài khoản {name}." with `staff.account.approvedHint` "Nhân
     viên đăng nhập được bằng mật khẩu mặc định." and `staff.account.rejected` "Đã từ chối tài khoản {name}." (*new*);
@@ -321,7 +328,7 @@ A 400 on a value of the URL means the URL was edited by hand: the list falls bac
     (*new*; the others reuse the filter labels, a filter not in use shows "Tất cả" or is left out); `export.ready.title`
     "File đã sẵn sàng", `.description` "{count} nhân viên. Chỉ bạn tải được file này, tới {time}.", `.format` "CSV
     UTF-8, mở được bằng Excel", `.download` "Tải file CSV", `.close` "Đóng" (*new*).
-  - Gap 7, drawn ahead: `actions.editRoles` "Sửa vai trò" (*new*, written by the run of STF-11).
+  - STF-11 (gap 7): `actions.editRoles` "Sửa vai trò" (*new*, written by the run of STF-11).
   - Gap 12, drawn ahead (not built until the Decision): `bulk.approve` "Duyệt {count}", `bulk.reject` "Từ chối
     {count}", `bulk.selectAllPending` "Chọn mọi tài khoản duyệt được trong trang", `bulk.approveDialog.title` "Duyệt
     {count} tài khoản?", `.description` "Các tài khoản được kích hoạt với mật khẩu mặc định. Hệ thống duyệt từng tài
@@ -460,8 +467,8 @@ A 400 on a value of the URL means the URL was edited by hand: the list falls bac
           ├── staff-row-actions.tsx  a Button ghost icon (MoreHorizontalIcon) named `actions.label`, in a Tooltip
           │                          `columns.actions`, opening a DropdownMenu (align end): "Xem chi tiết" (EyeIcon);
           │                          (gap 7, built by STF-11) "Sửa vai trò" (UserCogIcon) with `staff.update` on an
-          │                          ACTIVE or DISABLED row of another user, a link to SCR-STF-03 that opens its role
-          │                          dialog; with `staff.disable`, on another user's account, a separator, then on
+          │                          ACTIVE row of another user, a link to `/admin/staff/{id}?edit=roles`, which opens
+          │                          the role dialog of SCR-STF-03; with `staff.disable`, on another user's account, a separator, then on
           │                          ACTIVE "Khóa tài khoản" (variant destructive), on DISABLED "Khôi phục tài
           │                          khoản" and "Khóa lại", opening `staff-disable-dialog.tsx` and
           │                          `staff-restore-dialog.tsx` of SCR-STF-03; (STF-09) on a PENDING row the items of
