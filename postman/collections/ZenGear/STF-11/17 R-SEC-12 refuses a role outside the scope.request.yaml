@@ -1,0 +1,25 @@
+$kind: http-request
+description: |-
+  Acceptance criterion 2, R-SEC-12: the IT Support manages the account but not the Store Manager role.
+method: PUT
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/roles'
+order: 17000
+headers:
+  - key: X-ZenGear-As
+    value: '{{itSupportEmail}}'
+  - key: If-Match
+    value: '*'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "roleIds": ["{{roleWarehouseKeeper}}", "{{roleStoreManager}}"] }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 409', () => pm.response.to.have.status(409));
+      pm.test('problem type /problems/role-out-of-scope', () => pm.expect(pm.response.json().type).to.eql('/problems/role-out-of-scope'));
+      pm.test('ruleId R-SEC-12', () => pm.expect(pm.response.json().ruleId).to.eql('R-SEC-12'));
+      pm.test('errors hold #/roleIds ROLE_OUT_OF_SCOPE', () => pm.expect(pm.response.json().errors.map((e) => `${e.pointer} ${e.code}`)).to.include('#/roleIds ROLE_OUT_OF_SCOPE'));

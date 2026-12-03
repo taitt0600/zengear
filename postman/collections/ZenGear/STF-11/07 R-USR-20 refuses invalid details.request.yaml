@@ -1,0 +1,25 @@
+$kind: http-request
+description: |-
+  R-USR-20: the input rules of the creation (STF-01), one item per field.
+method: PATCH
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}'
+order: 7000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: If-Match
+    value: '*'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "joinedDate": "2026-11-03", "workPhone": "12-34" }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 400', () => pm.response.to.have.status(400));
+      pm.test('problem type /problems/validation', () => pm.expect(pm.response.json().type).to.eql('/problems/validation'));
+      pm.test('errors hold #/name NAME_TOO_LONG', () => pm.expect(pm.response.json().errors.map((e) => `${e.pointer} ${e.code}`)).to.include('#/name NAME_TOO_LONG'));
+      pm.test('errors hold #/workPhone WORK_PHONE_INVALID', () => pm.expect(pm.response.json().errors.map((e) => `${e.pointer} ${e.code}`)).to.include('#/workPhone WORK_PHONE_INVALID'));

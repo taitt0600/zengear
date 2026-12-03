@@ -1,0 +1,25 @@
+$kind: http-request
+description: |-
+  R-USR-07: the joined date is never after the left date.
+method: PATCH
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}'
+order: 25000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: If-Match
+    value: '*'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "name": "Lê Thị Sửa", "joinedDate": "2026-11-25", "workPhone": null }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 409', () => pm.response.to.have.status(409));
+      pm.test('problem type /problems/joined-date-after-left-date', () => pm.expect(pm.response.json().type).to.eql('/problems/joined-date-after-left-date'));
+      pm.test('ruleId R-USR-07', () => pm.expect(pm.response.json().ruleId).to.eql('R-USR-07'));
+      pm.test('errors hold #/joinedDate JOINED_DATE_AFTER_LEFT_DATE', () => pm.expect(pm.response.json().errors.map((e) => `${e.pointer} ${e.code}`)).to.include('#/joinedDate JOINED_DATE_AFTER_LEFT_DATE'));

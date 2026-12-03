@@ -1,0 +1,27 @@
+$kind: http-request
+description: |-
+  Set-up: the Store Manager holds staff.create without staff.approve, so the account is PENDING (R-USR-17).
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff'
+order: 31000
+headers:
+  - key: X-ZenGear-As
+    value: '{{managerEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "name": "Đinh Văn Chờ",
+      "joinedDate": "2026-11-16",
+      "roleIds": ["{{roleCashier}}"]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 201', () => pm.response.to.have.status(201));
+      pm.test('PENDING', () => pm.expect(pm.response.json().status).to.eql('PENDING'));
+      pm.variables.set('pendingId', pm.response.json().id);
+      pm.variables.set('pendingEtag', pm.response.headers.get('ETag'));

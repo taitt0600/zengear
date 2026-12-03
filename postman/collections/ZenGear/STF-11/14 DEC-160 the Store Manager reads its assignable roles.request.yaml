@@ -1,0 +1,21 @@
+$kind: http-request
+description: |-
+  Acceptance criterion 3, R-SEC-12, DEC-160: the roles the caller may give, its manageable set, by name, never Admin
+  or Customer.
+method: GET
+url: '{{baseUrl}}/api/v1/admin/staff/assignable-roles'
+order: 14000
+headers:
+  - key: X-ZenGear-As
+    value: '{{managerEmail}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      const names = pm.response.json().items.map((r) => r.name);
+      pm.test('the Cashier and the Warehouse Keeper', () => pm.expect(names).to.include.members(['Cashier', 'Warehouse Keeper']));
+      pm.test('never Admin or Customer', () => {
+        pm.expect(names).to.not.include('Admin');
+        pm.expect(names).to.not.include('Customer');
+      });

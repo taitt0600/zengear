@@ -1,0 +1,42 @@
+$kind: http-request
+description: |-
+  Acceptance criterion 1, R-USR-20, R-USR-24: the name (trimmed), work phone and joined date change; the employee
+  code, username and email do not follow them (DEC-161); the version moves.
+method: PATCH
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}'
+order: 4000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: If-Match
+    value: '{{etag}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "name": "  Lê Thị Sửa  ",
+      "joinedDate": "2026-11-03",
+      "workPhone": "0911222333"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
+      const staff = pm.response.json();
+      pm.test('the new details', () => {
+        pm.expect(staff.name).to.eql('Lê Thị Sửa');
+        pm.expect(staff.joinedDate).to.eql('2026-11-03');
+        pm.expect(staff.workPhone).to.eql('0911222333');
+      });
+      pm.test('R-USR-24: code, username and email unchanged', () => {
+        pm.expect(staff.employeeCode).to.eql(pm.variables.get('staffCode'));
+        pm.expect(staff.username).to.eql(pm.variables.get('staffUsername'));
+        pm.expect(staff.email).to.eql(pm.variables.get('staffEmail'));
+      });
+      const etag = pm.response.headers.get('ETag');
+      pm.test('a new ETag', () => pm.expect(etag).to.not.eql(pm.variables.get('etag')));
+      pm.variables.set('etagOld', pm.variables.get('etag'));
+      pm.variables.set('etag', etag);

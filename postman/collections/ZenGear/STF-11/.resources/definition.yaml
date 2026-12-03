@@ -1,0 +1,25 @@
+$kind: collection
+name: STF-11
+description: |-
+  STF-11 — the details and the roles of a staff account change through PATCH /api/v1/admin/staff/{id} and PUT
+  /api/v1/admin/staff/{id}/roles, both with staff.update and If-Match (R-USR-20, R-USR-24, R-SEC-12, R-TX-11, R-SEC-01,
+  R-USR-01, R-USR-03, R-USR-07, R-SEC-17; DEC-159, DEC-160, DEC-161). The Admin creates an ACTIVE Cashier of the run and
+  edits it; the Store Manager Lê Thị Hà edits it within its scope and creates a PENDING account; the IT Support Phạm
+  Quốc Bảo is refused outside its scope. Disabling the account again with another left date records staff.updated
+  (DEC-159).
+
+  Needs tools/dev_reset.ps1 first: the Admin khoatmzg260001@zengear.test, the fixtures postman/fixtures/STF-01.sql (the
+  Store Manager haltzg260002@zengear.test, holding staff.create), AUT-05.sql (the IT Support
+  baopqzg260003@zengear.test), STF-02.sql (the ANONYMIZED account anonymizedStaffId) and the customer
+  dothimai@zengear.test. staff.update is new to the database when the API starts after the reset, so the permission
+  sync of DEC-095 grants it to the Store Manager and IT Support by default; no fixture of this folder. The folder
+  creates its own accounts through POST /api/v1/admin/staff, whose identifiers the API generates (R-USR-24), so it
+  passes twice in a row without a reset.
+
+  Not checked here, covered by the integration tests of api/tests (StaffUpdateTests, StaffRolesUpdateTests): R-SEC-02
+  (two Admins removing each other's Admin role at once; the database refuses the second commit), the new roles applied
+  at the next request (R-SEC-07; an account created here still has its default password to change), the
+  assignable roles of a holder of staff.update alone (the Store Manager of the fixtures also holds staff.create), and
+  a change with the same values recording nothing.
+  Emulator only: the requests sign in with emulator custom tokens (see the collection description).
+order: 12000

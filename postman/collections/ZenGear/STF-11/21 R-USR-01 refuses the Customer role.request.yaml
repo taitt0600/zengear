@@ -1,0 +1,25 @@
+$kind: http-request
+description: |-
+  R-USR-01: a staff account holds staff roles only.
+method: PUT
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/roles'
+order: 21000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: If-Match
+    value: '*'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "roleIds": ["{{roleCustomer}}"] }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 409', () => pm.response.to.have.status(409));
+      pm.test('problem type /problems/role-not-for-staff', () => pm.expect(pm.response.json().type).to.eql('/problems/role-not-for-staff'));
+      pm.test('ruleId R-USR-01', () => pm.expect(pm.response.json().ruleId).to.eql('R-USR-01'));
+      pm.test('errors hold #/roleIds ROLE_NOT_FOR_STAFF', () => pm.expect(pm.response.json().errors.map((e) => `${e.pointer} ${e.code}`)).to.include('#/roleIds ROLE_NOT_FOR_STAFF'));

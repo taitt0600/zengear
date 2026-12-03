@@ -1,0 +1,20 @@
+$kind: http-request
+description: |-
+  Acceptance criterion 6, DEC-159: the same left date records nothing.
+method: POST
+url: '{{baseUrl}}/api/v1/admin/staff/{{staffId}}/disable'
+order: 29000
+headers:
+  - key: X-ZenGear-As
+    value: '{{adminEmail}}'
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "leftDate": "2026-11-21" }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status 200', () => pm.response.to.have.status(200));
