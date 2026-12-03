@@ -15,8 +15,18 @@ public class PermissionCatalogTests
         _catalog.Roles.Count(r => r.IsSystemRole).ShouldBe(2);
         var itSupport = _catalog.Roles.Single(r => r.RoleName == "IT Support");
         itSupport.IsSystemRole.ShouldBeFalse();
-        itSupport.PermissionKeys.ShouldBe([PermissionKeys.StaffRead, PermissionKeys.StaffCreate, PermissionKeys.StaffDisable],
+        itSupport.PermissionKeys.ShouldBe(
+            [PermissionKeys.StaffRead, PermissionKeys.StaffCreate, PermissionKeys.StaffUpdate, PermissionKeys.StaffDisable],
             ignoreOrder: true);
+    }
+
+    [Test]
+    public void R_USR_20_staff_update_is_granted_to_admin_store_manager_and_it_support()
+    {
+        _catalog.Permissions.Select(p => p.Key).ShouldContain(PermissionKeys.StaffUpdate);
+        PermissionKeys.StaffUpdate.ShouldBe("staff.update");
+        _catalog.Roles.Where(r => r.PermissionKeys.Contains(PermissionKeys.StaffUpdate)).Select(r => r.RoleName)
+            .ShouldBe([PermissionCatalog.AdminRoleName, "Store Manager", "IT Support"], ignoreOrder: true);
     }
 
     [Test]

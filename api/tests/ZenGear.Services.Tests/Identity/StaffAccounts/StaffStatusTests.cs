@@ -136,9 +136,9 @@ public class StaffStatusTests
         var manager = new PermissionCatalog().Roles.Single(r => r.RoleName == "Store Manager");
 
         // STF-02: staff.read and staff.disable; STF-13: staff.activity.read (DEC-134); PRD-02: the three brand keys;
-        // PRD-03: the three product series keys. Anything else is a new owner decision.
+        // PRD-03: the three product series keys; STF-11: staff.update (R-USR-20). Anything else is a new owner decision.
         manager.PermissionKeys.ShouldBe(
-            [PermissionKeys.StaffRead, PermissionKeys.StaffDisable, PermissionKeys.StaffActivityRead,
+            [PermissionKeys.StaffRead, PermissionKeys.StaffUpdate, PermissionKeys.StaffDisable, PermissionKeys.StaffActivityRead,
                 PermissionKeys.BrandRead, PermissionKeys.BrandCreate,
                 PermissionKeys.BrandUpdate, PermissionKeys.ProductSeriesRead, PermissionKeys.ProductSeriesCreate,
                 PermissionKeys.ProductSeriesUpdate],

@@ -32,6 +32,7 @@ public sealed class PermissionCatalog : IPermissionCatalog
         new(PermissionKeys.StaffCreate, "Create staff accounts and give them roles"),
         new(PermissionKeys.StaffRead, "View staff accounts"),
         new(PermissionKeys.StaffDisable, "Disable and restore staff accounts"),
+        new(PermissionKeys.StaffUpdate, "Change the details and roles of staff accounts"),
         // DEC-128 (1): only the Admin by default (system roles hold the whole catalog); the Admin may grant it to a role.
         new(PermissionKeys.StaffApprove, "Approve or reject staff accounts created by someone else"),
         new(PermissionKeys.StaffActivityRead, "View the activity of staff accounts"),
@@ -66,9 +67,11 @@ public sealed class PermissionCatalog : IPermissionCatalog
         // PRD-02, the owner's decision: a Store Manager manages the brands (A02, DEC-013).
         // PRD-03, the owner's decision: a Store Manager manages the product series (UC-012, UC-013, DEC-013).
         // STF-13, DEC-134 (2): a Store Manager reads the activity of the staff accounts it manages.
+        // STF-11: a Store Manager changes the details and roles of the staff accounts it manages (R-USR-20, R-SEC-12).
         // The default manageable sets of Store Manager and IT Support are in api/seed/01_roles.sql (R-SEC-12, DEC-129).
         new(StoreManager, IsSystemRole: false,
-            [PermissionKeys.StaffRead, PermissionKeys.StaffDisable, PermissionKeys.StaffActivityRead, PermissionKeys.BrandRead, PermissionKeys.BrandCreate,
+            [PermissionKeys.StaffRead, PermissionKeys.StaffUpdate, PermissionKeys.StaffDisable, PermissionKeys.StaffActivityRead,
+                PermissionKeys.BrandRead, PermissionKeys.BrandCreate,
                 PermissionKeys.BrandUpdate, PermissionKeys.ProductSeriesRead, PermissionKeys.ProductSeriesCreate,
                 PermissionKeys.ProductSeriesUpdate]),
         new(SalesConsultant, IsSystemRole: false, []),
@@ -78,8 +81,9 @@ public sealed class PermissionCatalog : IPermissionCatalog
         new(Purchasing, IsSystemRole: false, []),
         new(Accountant, IsSystemRole: false, []),
         // DEC-128 (1): IT Support manages staff accounts, with no business, price or cost permission. staff.export
-        // (DEC-127) joins this list with the feature that checks it, as a key new to the database then.
+        // (DEC-127) joins this list with the feature that checks it, as a key new to the database then. STF-11: it
+        // changes the details and roles of the accounts it manages.
         new(ItSupport, IsSystemRole: false,
-            [PermissionKeys.StaffRead, PermissionKeys.StaffCreate, PermissionKeys.StaffDisable]),
+            [PermissionKeys.StaffRead, PermissionKeys.StaffCreate, PermissionKeys.StaffUpdate, PermissionKeys.StaffDisable]),
     ];
 }

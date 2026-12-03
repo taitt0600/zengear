@@ -63,6 +63,7 @@ public static class DependencyInjection
         services.AddScoped<StaffViewQuery>();
         services.AddScoped<StaffService>();
         services.AddScoped<StaffStatusService>();
+        services.AddScoped<StaffUpdateService>();
         services.AddScoped<StaffApprovalService>();
         services.AddScoped<StaffBootstrapService>();
         services.AddScoped<StaffActivityService>();

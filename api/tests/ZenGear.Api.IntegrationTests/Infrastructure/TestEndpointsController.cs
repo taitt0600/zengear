@@ -157,4 +157,11 @@ public sealed class TestEndpointsController : ControllerBase
     [HttpGet("permission")]
     [RequirePermission(TestPermission)]
     public IActionResult Permission() => Ok(new { scope = HttpContext.GetUserAccess()!.ScopeOf(TestPermission)?.ToString() });
+
+    public const string TestOtherPermission = "test.update";
+
+    /// <summary>Requires <see cref="TestPermission"/> or <see cref="TestOtherPermission"/>, either one (DEC-160).</summary>
+    [HttpGet("permission/one-of")]
+    [RequirePermission(TestPermission, TestOtherPermission)]
+    public IActionResult PermissionOneOf() => Ok();
 }

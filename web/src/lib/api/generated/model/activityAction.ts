@@ -18,6 +18,8 @@ export const ActivityAction = {
   staffwithdrawn: 'staff.withdrawn',
   staffdisabled: 'staff.disabled',
   staffrestored: 'staff.restored',
+  staffupdated: 'staff.updated',
+  staffroles_changed: 'staff.roles_changed',
   rolecreated: 'role.created',
   roleupdated: 'role.updated',
   roledeleted: 'role.deleted',

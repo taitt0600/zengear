@@ -193,7 +193,7 @@
     <value>Tài khoản đã ẩn danh</value>
   </data>
   <data name="account-anonymized.detail" xml:space="preserve">
-    <value>Tài khoản đã được ẩn danh, không thể khóa hay khôi phục.</value>
+    <value>Tài khoản đã được ẩn danh, không thay đổi được nữa.</value>
   </data>
   <data name="account-pending.title" xml:space="preserve">
     <value>Tài khoản đang chờ duyệt</value>
@@ -500,5 +500,29 @@
   </data>
   <data name="employee-codes-exhausted.detail" xml:space="preserve">
     <value>Đã cấp hết 9.999 mã nhân viên của năm vào làm này.</value>
+  </data>
+  <data name="own-account-not-editable.title" xml:space="preserve">
+    <value>Không sửa tài khoản của chính mình ở đây</value>
+  </data>
+  <data name="own-account-not-editable.detail" xml:space="preserve">
+    <value>Bạn sửa họ tên của mình ở trang Tài khoản của tôi; vai trò của bạn do người quản lý khác thay đổi.</value>
+  </data>
+  <data name="roles-of-disabled-account.title" xml:space="preserve">
+    <value>Tài khoản đã khóa không đổi vai trò</value>
+  </data>
+  <data name="roles-of-disabled-account.detail" xml:space="preserve">
+    <value>Tài khoản đang bị khóa nên không đổi được vai trò. Khôi phục tài khoản trước nếu cần.</value>
+  </data>
+  <data name="joined-date-after-left-date.title" xml:space="preserve">
+    <value>Ngày vào làm sau ngày nghỉ việc</value>
+  </data>
+  <data name="joined-date-after-left-date.detail" xml:space="preserve">
+    <value>Ngày vào làm không được sau ngày nghỉ việc đã ghi.</value>
+  </data>
+  <data name="last-admin-role.title" xml:space="preserve">
+    <value>Phải còn một Admin đang hoạt động</value>
+  </data>
+  <data name="last-admin-role.detail" xml:space="preserve">
+    <value>Thay đổi này gỡ vai trò Admin của Admin đang hoạt động cuối cùng nên không được thực hiện.</value>
   </data>
 </root>

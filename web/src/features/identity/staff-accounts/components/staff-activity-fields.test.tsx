@@ -78,6 +78,8 @@ describe('the activity filter fields', () => {
       'Thu hồi yêu cầu tạo tài khoản',
       'Khóa tài khoản',
       'Khôi phục tài khoản',
+      'Cập nhật thông tin nhân viên',
+      'Đổi vai trò nhân viên',
       'Tạo vai trò',
       'Cập nhật vai trò',
       'Xóa vai trò',

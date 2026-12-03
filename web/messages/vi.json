@@ -312,6 +312,8 @@
           "staffWithdrawn": "Thu hồi yêu cầu tạo tài khoản",
           "staffDisabled": "Khóa tài khoản",
           "staffRestored": "Khôi phục tài khoản",
+          "staffUpdated": "Cập nhật thông tin nhân viên",
+          "staffRolesChanged": "Đổi vai trò nhân viên",
           "roleCreated": "Tạo vai trò",
           "roleUpdated": "Cập nhật vai trò",
           "roleDeleted": "Xóa vai trò"

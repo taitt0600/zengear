@@ -67,26 +67,26 @@ public sealed class StaffStatusService(
             throw new BusinessRuleException("R-USR-07", "left-date-in-future", nameof(StaffDisableRequest.LeftDate));
         }
 
-        // Only disabling an ACTIVE Admin needs the lock of the last-Admin check held until the commit.
-        await using var transaction = holdsAdmin && user.Status == UserStatus.Active
-            ? await db.Database.BeginTransactionAsync(cancellationToken)
-            : null;
-        if (transaction is not null)
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (holdsAdmin && user.Status == UserStatus.Active)
         {
+            // Locks the ACTIVE Admins, this account among them, in their order: two Admins disabling each other wait.
             await ThrowIfLastActiveAdminAsync(id, cancellationToken);
         }
 
+        await LockUnchangedAsync(user, cancellationToken);
+
         // From the save on the request token is no longer used: a client that disconnects during the commit could
         // otherwise leave the account DISABLED with its sessions alive and no 500 telling it to repeat.
-        var wasActive = user.Status == UserStatus.Active;
+        var action = ActivityOfDisable(user, request.LeftDate);
         user.Disable(request.LeftDate, actorId, clock.UtcNow);
-        if (wasActive)
+        if (action is { } recorded)
         {
-            activity.Record(ActivityAction.StaffDisabled, actorId, ActivityTargetType.User, id);
+            activity.Record(recorded, actorId, ActivityTargetType.User, id);
         }
 
-        // staff_profiles has no version: when the profile changes, the users row is written too, so its version makes a
-        // concurrent restore conflict instead of leaving an ACTIVE account with a left date.
+        // staff_profiles has no version: when the profile changes, the users row is written too, so that its version
+        // moves for the next reader.
         if (db.Entry(user.StaffProfile).State == EntityState.Modified)
         {
             db.Entry(user).Property(u => u.UpdatedAt).IsModified = true;
@@ -95,10 +95,7 @@ public sealed class StaffStatusService(
         try
         {
             await db.SaveChangesAsync(CancellationToken.None);
-            if (transaction is not null)
-            {
-                await transaction.CommitAsync(CancellationToken.None);
-            }
+            await transaction.CommitAsync(CancellationToken.None);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException
         {
@@ -121,6 +118,17 @@ public sealed class StaffStatusService(
         logger.LogInformation("Staff account {UserId} disabled by {ActorId}", id, actorId);
         return await staff.GetAsync(id, AfterStatusChange(actorId), CancellationToken.None);
     }
+
+    /// <summary>
+    /// The event a disable records, read before the change (R-SEC-17): <c>staff.disabled</c> for an ACTIVE account; on an
+    /// account disabled already, <c>staff.updated</c> for a new left date (DEC-159), otherwise none.
+    /// </summary>
+    private static ActivityAction? ActivityOfDisable(User user, DateOnly? leftDate) => user.Status switch
+    {
+        UserStatus.Active => ActivityAction.StaffDisabled,
+        _ when leftDate is { } date && date != user.StaffProfile!.LeftDate => ActivityAction.StaffUpdated,
+        _ => null,
+    };
 
     /// <summary>
     /// Restores the DISABLED staff account <paramref name="id"/> (STF-02); an ACTIVE account is returned unchanged, once
@@ -147,6 +155,8 @@ public sealed class StaffStatusService(
 
         await EnsureManageableAsync(id, actorId, cancellationToken);
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockUnchangedAsync(user, cancellationToken);
         if (user.Status == UserStatus.Disabled)
         {
             activity.Record(ActivityAction.StaffRestored, actorId, ActivityTargetType.User, id);
@@ -154,6 +164,7 @@ public sealed class StaffStatusService(
 
         user.Restore(actorId, clock.UtcNow);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(CancellationToken.None);
 
         logger.LogInformation("Staff account {UserId} restored by {ActorId}", id, actorId);
         return await staff.GetAsync(id, AfterStatusChange(actorId), CancellationToken.None);
@@ -181,18 +192,38 @@ public sealed class StaffStatusService(
         await staff.EnsureManagesRolesOfAccountAsync(actorId, roleIds, cancellationToken);
     }
 
+    /// <summary>
+    /// Locks the account's users row until the transaction ends, before anything is written, and refuses with 409
+    /// <c>concurrency-conflict</c> when its version changed since <paramref name="user"/> was read. Every change of a
+    /// staff account locks that row first (STF-09, STF-11): the save writes staff_profiles before users, so a change
+    /// that wrote the profile and then waited on the users row would deadlock with one holding it (40P01, a 500).
+    /// </summary>
+    /// <exception cref="DbUpdateConcurrencyException">The account changed since it was read.</exception>
+    private async Task LockUnchangedAsync(User user, CancellationToken cancellationToken)
+    {
+        var versions = await db.Database
+            .SqlQuery<long>($"""SELECT xmin::text::bigint AS "Value" FROM users WHERE id = {user.Id} FOR UPDATE""")
+            .ToListAsync(cancellationToken);
+        if (versions.Count != 1 || versions[0] != user.Version)
+        {
+            throw new DbUpdateConcurrencyException("The staff account changed since it was read.");
+        }
+    }
+
     private Task<User?> FindStaffAsync(Guid id, CancellationToken cancellationToken) =>
         db.Users.Include(u => u.StaffProfile)
             .SingleOrDefaultAsync(u => u.Id == id && u.StaffProfile != null, cancellationToken);
 
     /// <summary>
-    /// Locks the ACTIVE accounts holding the Admin role until the transaction ends and refuses when none is left besides
-    /// <paramref name="id"/> (R-USR-12). Two Admins disabling each other at once: the second waits on the lock, then no
-    /// longer counts the first one, now DISABLED, and is refused.
+    /// Locks the ACTIVE accounts holding the Admin role until the transaction ends, in the order of their ids, and refuses
+    /// when none is left besides <paramref name="id"/> (R-USR-12, R-SEC-02). Two Admins disabling each other at once: the
+    /// second waits on the lock, then no longer counts the first one, now DISABLED, and is refused. The count is a
+    /// statement of its own, read once the locks are granted: the locking statement re-checks only the rows it waited
+    /// on (READ COMMITTED), so an Admin role removed meanwhile by a role change of STF-11 would still count there.
     /// </summary>
     private async Task ThrowIfLastActiveAdminAsync(Guid id, CancellationToken cancellationToken)
     {
-        var activeAdmins = await db.Database.SqlQuery<Guid>($"""
+        await db.Database.SqlQuery<Guid>($"""
             SELECT u.id AS "Value" FROM users u
             WHERE u.status = 'ACTIVE'
               AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
@@ -201,7 +232,13 @@ public sealed class StaffStatusService(
             FOR UPDATE OF u
             """).ToListAsync(cancellationToken);
 
-        if (activeAdmins.TrueForAll(adminId => adminId == id))
+        var otherActiveAdmins = await db.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM users u
+            WHERE u.status = 'ACTIVE' AND u.id <> {id}
+              AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+                          WHERE ur.user_id = u.id AND r.name = {PermissionCatalog.AdminRoleName})
+            """).SingleAsync(cancellationToken);
+        if (otherActiveAdmins == 0)
         {
             throw new BusinessRuleException("R-USR-12", "last-active-admin");
         }

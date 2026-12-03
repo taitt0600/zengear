@@ -246,9 +246,41 @@ public class StaffStatusTests : IntegrationTestBase
     {
         (await RestoreAsync(AdminUid, _staffId)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await DisableAsync(AdminUid, _staffId, new { })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await DisableAsync(AdminUid, _staffId, new { })).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        // Only the change of the left date: the account is disabled already.
-        (await DisableAsync(AdminUid, _staffId, new { leftDate = "2026-11-15" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await TestActivity.RowsAsync()).Select(r => r.Action).ShouldBe(["staff.disabled"]);
+    }
+
+    [Test]
+    public async Task R_SEC_17_disable_again_with_another_left_date_records_staff_updated()
+    {
+        // DEC-159: on an account disabled already, a new left date is a change of its details.
+        (await DisableAsync(AdminUid, _staffId, new { leftDate = "2026-11-10" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await DisableAsync(ManagerUid, _staffId, new { leftDate = "2026-11-15" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await TestActivity.RowsAsync()).ShouldBe(
+        [
+            new ActivityRow("staff.disabled", "staff", _adminId, "user", _staffId, null),
+            new ActivityRow("staff.updated", "staff", _managerId, "user", _staffId, null),
+        ], ignoreOrder: true);
+    }
+
+    [Test]
+    public async Task R_SEC_17_disable_again_with_the_same_left_date_or_none_records_nothing_more()
+    {
+        (await DisableAsync(AdminUid, _staffId, new { leftDate = "2026-11-10" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await DisableAsync(AdminUid, _staffId, new { leftDate = "2026-11-10" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await DisableAsync(AdminUid, _staffId, new { })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await TestActivity.RowsAsync()).Select(r => r.Action).ShouldBe(["staff.disabled"]);
+    }
+
+    [Test]
+    public async Task R_SEC_17_disabling_an_active_account_with_a_left_date_records_only_staff_disabled()
+    {
+        (await DisableAsync(AdminUid, _staffId, new { leftDate = "2026-11-10" })).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         (await TestActivity.RowsAsync()).Select(r => r.Action).ShouldBe(["staff.disabled"]);
     }
@@ -385,13 +417,77 @@ public class StaffStatusTests : IntegrationTestBase
         }
 
         var request = DisableAsync(AdminUid, secondAdmin, new { });
-        await WaitForLockWaitAsync();
+        await TestLocks.WaitForALockWaitAsync();
         await transaction.CommitAsync();
         var response = await request;
 
         await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "/problems/last-active-admin", "R-USR-12");
         (await RowAsync(secondAdmin)).Status.ShouldBe("ACTIVE");
         Auth.Revoked.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task R_SEC_02_disabling_the_other_admin_while_the_caller_loses_the_admin_role_is_409()
+    {
+        // The second Admin removes the Admin role from the caller (what PUT /staff/{id}/roles of STF-11 writes: the users
+        // row locked, then the user_roles row deleted) while the caller disables the second Admin. The disable waits on
+        // the lock of the ACTIVE Admins, then must see the role gone: otherwise no ACTIVE account would hold Admin.
+        var secondAdmin = await TestUsers.InsertAsync("uid-admin-2");
+        await TestRoles.AssignAsync(secondAdmin, _adminRole);
+        await TestRoles.AssignAsync(_adminId, _cashierRole);
+        // Records the caller's sign-in first, so that its request writes nothing to its own row, which the other holds.
+        (await MeAsync(AdminUid)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await using var other = await TestRoles.OpenAsync();
+        await using var transaction = await other.BeginTransactionAsync();
+        await using (var removeAdmin = new NpgsqlCommand(
+            """
+            SELECT id FROM users WHERE id = @id FOR UPDATE;
+            DELETE FROM user_roles WHERE user_id = @id AND role_id = @role;
+            """, other, transaction))
+        {
+            removeAdmin.Parameters.AddWithValue("id", _adminId);
+            removeAdmin.Parameters.AddWithValue("role", _adminRole);
+            await removeAdmin.ExecuteNonQueryAsync();
+        }
+
+        var request = DisableAsync(AdminUid, secondAdmin, new { });
+        await TestLocks.WaitForALockWaitAsync();
+        await transaction.CommitAsync();
+        var response = await request;
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "/problems/last-active-admin", "R-USR-12");
+        (await RowAsync(secondAdmin)).Status.ShouldBe("ACTIVE");
+        Auth.Revoked.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task R_USR_07_disable_waits_for_an_edit_holding_the_account_and_never_deadlocks()
+    {
+        // An edit of STF-11 locks the users row, then writes staff_profiles. The disable must wait on the users row before
+        // it writes the profile: holding the profile while waiting, it would deadlock with the edit (40P01, a 500).
+        (await MeAsync(AdminUid)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await using var other = await TestRoles.OpenAsync();
+        await using var transaction = await other.BeginTransactionAsync();
+        await using (var lockAccount = new NpgsqlCommand("SELECT id FROM users WHERE id = @id FOR UPDATE", other, transaction))
+        {
+            lockAccount.Parameters.AddWithValue("id", _staffId);
+            await lockAccount.ExecuteNonQueryAsync();
+        }
+
+        var request = DisableAsync(AdminUid, _staffId, new { leftDate = "2026-10-31" });
+        await TestLocks.WaitForALockWaitAsync();
+        await using (var edit = new NpgsqlCommand(
+            "UPDATE staff_profiles SET joined_date = joined_date WHERE user_id = @id", other, transaction))
+        {
+            edit.Parameters.AddWithValue("id", _staffId);
+            await edit.ExecuteNonQueryAsync();
+        }
+
+        await transaction.CommitAsync();
+        var response = await request;
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await RowAsync(_staffId)).Status.ShouldBe("DISABLED");
     }
 
     [Test]
@@ -464,7 +560,7 @@ public class StaffStatusTests : IntegrationTestBase
         }
 
         var request = DisableAsync(AdminUid, _staffId, new { });
-        await WaitForLockWaitAsync();
+        await TestLocks.WaitForALockWaitAsync();
         await transaction.CommitAsync();
         var response = await request;
 
@@ -493,7 +589,7 @@ public class StaffStatusTests : IntegrationTestBase
         }
 
         var request = DisableAsync(AdminUid, _staffId, new { leftDate = "2026-11-15" });
-        await WaitForLockWaitAsync();
+        await TestLocks.WaitForALockWaitAsync();
         await transaction.CommitAsync();
         var response = await request;
 
@@ -614,25 +710,5 @@ public class StaffStatusTests : IntegrationTestBase
         command.Parameters.AddWithValue("id", id);
         command.Parameters.AddWithValue(sql.Contains("@joined", StringComparison.Ordinal) ? "joined" : "date", date);
         await command.ExecuteNonQueryAsync();
-    }
-
-    /// <summary>Waits until a session of the API waits on a row lock.</summary>
-    private static async Task WaitForLockWaitAsync()
-    {
-        await using var connection = await TestRoles.OpenAsync();
-        for (var i = 0; i < 100; i++)
-        {
-            await using var command = new NpgsqlCommand(
-                "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()",
-                connection);
-            if ((long)(await command.ExecuteScalarAsync())! > 0)
-            {
-                return;
-            }
-
-            await Task.Delay(50);
-        }
-
-        Assert.Fail("The request did not wait on the row lock within 5 seconds.");
     }
 }

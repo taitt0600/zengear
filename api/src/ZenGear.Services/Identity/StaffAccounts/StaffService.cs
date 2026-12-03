@@ -255,7 +255,8 @@ public sealed class StaffService(
     }
 
     /// <summary>
-    /// One page of the staff roles <paramref name="actorId"/> may give a new account (R-SEC-12, R-USR-01), by name.
+    /// One page of the staff roles <paramref name="actorId"/> may give a new account or an account they edit (R-SEC-12,
+    /// R-USR-01, DEC-160), by name.
     /// </summary>
     public async Task<PagedDto<StaffRoleDto>> ListAssignableRolesAsync(Guid actorId, PageRequest page,
         CancellationToken cancellationToken)
@@ -304,10 +305,11 @@ public sealed class StaffService(
     };
 
     /// <summary>
-    /// The roles of a new staff account, each rule checked in this order: at least one (R-SEC-01), all known, none
-    /// scoped (R-USR-01), Admin only by an Admin (R-TX-11), all within what the actor manages (R-SEC-12).
+    /// The roles of a new staff account, or the new role set of an edited one (STF-11), each rule checked in this order:
+    /// at least one (R-SEC-01), all known, none scoped (R-USR-01), Admin only by an Admin (R-TX-11), all within what the
+    /// actor manages (R-SEC-12).
     /// </summary>
-    private async Task<List<Role>> AssignableRolesAsync(IEnumerable<Guid> requested, Guid actorId,
+    internal async Task<List<Role>> AssignableRolesAsync(IEnumerable<Guid> requested, Guid actorId,
         CancellationToken cancellationToken)
     {
         var roleIds = requested.Distinct().ToList();
@@ -357,15 +359,22 @@ public sealed class StaffService(
             unique.ConstraintName is "ix_staff_profiles_employee_code" or "ix_staff_profiles_username"
                 ? new BusinessRuleException(null, "employee-code-taken")
                 : new BusinessRuleException(null, "email-already-registered"),
-        DbUpdateException
-        {
-            InnerException: PostgresException
-            {
-                SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_user_roles_roles_role_id",
-            },
-        } => UnknownRole(),
-        _ => null,
+        _ => RoleDeleted(ex),
     };
+
+    /// <summary>
+    /// 400 <c>ROLE_NOT_FOUND</c> when a failed save stands for a role deleted (AUT-05) after the checks, or null; shared
+    /// with the change of the roles of an account (STF-11).
+    /// </summary>
+    internal static ValidationException? RoleDeleted(Exception ex) => ex is DbUpdateException
+    {
+        InnerException: PostgresException
+        {
+            SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_user_roles_roles_role_id",
+        },
+    }
+        ? UnknownRole()
+        : null;
 
     private static BusinessRuleException AuthAccountExists() => new(null, "auth-account-exists");
 

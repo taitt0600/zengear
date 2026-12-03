@@ -21,6 +21,8 @@ public static class ActivityCatalog
         [ActivityAction.StaffWithdrawn] = ActivityArea.Staff,
         [ActivityAction.StaffDisabled] = ActivityArea.Staff,
         [ActivityAction.StaffRestored] = ActivityArea.Staff,
+        [ActivityAction.StaffUpdated] = ActivityArea.Staff,
+        [ActivityAction.StaffRolesChanged] = ActivityArea.Staff,
         [ActivityAction.RoleCreated] = ActivityArea.Role,
         [ActivityAction.RoleUpdated] = ActivityArea.Role,
         [ActivityAction.RoleDeleted] = ActivityArea.Role,

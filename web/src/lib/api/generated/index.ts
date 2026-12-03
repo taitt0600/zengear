@@ -10,3 +10,4 @@ export * from './staff/staff';
 export * from './staff-activity/staff-activity';
 export * from './staff-approval/staff-approval';
 export * from './staff-status/staff-status';
+export * from './staff-update/staff-update';
