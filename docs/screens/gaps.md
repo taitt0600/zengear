@@ -23,7 +23,7 @@ gap is built once the gap is closed. A closed gap keeps its number, since other 
    (the owner's choice, 2026-11-12: the company issues it). Settled by DEC-132 (3) (`staff.email.update`, the Admin by
    default); closes when STF-11 merges. Its dialog on SCR-STF-03 needs a Layout pull request first. DEC-145 (5)
    replaces the free email with "Sinh lại tên đăng nhập và email" (`POST /api/v1/admin/staff/{id}/identity`,
-   R-USR-21), so that Layout pull request draws this action, not an email field.
+   R-USR-21), so that Layout pull request draws this action, not an email field; the change of #349 of SCR-STF-03 draws it.
 6. **Store name for every staff member.** SCR-ADM-01 shows the store name at the top of its menu, but `GET
    /api/v1/admin/business-locations` needs `business_location.update` and no endpoint every signed-in staff member may
    read returns it; the menu shows "ZenGear" (message `app.name`) until then. Settled by DEC-136 (`GET
@@ -32,8 +32,10 @@ gap is built once the gap is closed. A closed gap keeps its number, since other 
    roles. The Layout of SCR-STF-03 draws the action and its information sheet ahead, at the owner's request. Settled
    by DEC-132 (`staff.update`); closes when STF-11 merges. DEC-145 (3) makes the employee code immutable (R-USR-20,
    R-USR-24): the sheet drawn ahead edits it, so a Layout pull request of SCR-STF-03 takes it out of the sheet before
-   STF-11 builds it. The role editing needs a Layout pull request of SCR-STF-03 first; the Layout of SCR-STF-01 draws
-   ahead a row action "Sửa vai trò" that only opens that dialog on SCR-STF-03.
+   STF-11 builds it. The change of #349 of SCR-STF-03 takes the code out of the sheet and draws the role editing; the row
+   action "Sửa vai trò" of SCR-STF-01, on an ACTIVE row, only opens that dialog on SCR-STF-03. The dialog lists the
+   roles of `GET /api/v1/admin/staff/assignable-roles`, which asks for `staff.create`, not held by the Store Manager;
+   pull request #349 asks the owner whether STF-11 opens it to `staff.update` too.
 8. **A staff member's photo.** Neither `users` nor `staff_profiles` holds a photo, and no endpoint uploads one.
    SCR-STF-03 and SCR-ACC-01 show the initials in an Avatar until then. Settled by DEC-130 (the manager with
    `staff.pii.update` on SCR-STF-03, the staff member through `/me` on SCR-ACC-01) and DEC-131 (the private storage);
@@ -45,10 +47,10 @@ gap is built once the gap is closed. A closed gap keeps its number, since other 
    closes when STF-12 merges. Before STF-12, SCR-AUT-03 needs a Layout (`/design-screen`), and two texts of the
    SCR-STF-03 Layout must change in a Layout pull request: `passwordCard.sendResetHint` and `resetDialog.description`
    promise a sign-out when the link is sent, while DEC-133 signs the account out when the new password is set.
-10. **A staff member's activity.** No table records events and no endpoint lists them: `audit_logs` keeps column
-    changes with their personal values and no sign-in history (`users.last_login_at` holds the last one only). The
-    Layout of SCR-STF-03 draws the activity card ahead. Settled by DEC-134 (`activity_events`, `staff.activity.read`,
-    kept two years); closes when STF-13 merges.
+10. **A staff member's activity** — closed. STF-13 built `activity_events` and `POST /api/v1/admin/staff/{id}/activity/search`
+    (`staff.activity.read`), and the activity card of SCR-STF-03 (DEC-134). Before: no table recorded events and no endpoint listed them: `audit_logs` kept column
+    changes with their personal values and no sign-in history (`users.last_login_at` held the last one only). Settled
+    by DEC-134 (`activity_events`, `staff.activity.read`, kept two years).
 11. **A staff member's own work details.** `GET /api/v1/admin/me` returns `id`, `name`, `email`, `isStaff`,
     `mustChangePassword` and `permissions`, not the employee code, roles, work phone or joined date that SCR-ACC-01
     shows read-only at the owner's request (2026-11-12); until then SCR-ACC-01 shows the email alone in its details.

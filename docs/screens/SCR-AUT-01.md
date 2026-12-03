@@ -56,15 +56,9 @@ hàng."
   cast of DEC-146: the placeholder AnNVZG260004 (Nguyễn Văn An), the Error artboard signing in as the Store Manager
   (HaLTZG260002), the Validation artboard with `haltzg260002@`. Approved by the merge of the pull request that wrote
   this bullet.
-- **Builds**:
-  - The page `web/` has keeps the field "Email công ty" under the Layout of #158 until the change of #319 is built;
-    gap 15 closed with the pull request of R-USR-24 (issue #246), so every account has a username.
-  - The change of #319 is built by a `feat(web): … (AUT-01)` pull request on `feat/aut-01-web`
-    (issue #320 `AUT-01 web`, blocked by #246 and #321; DEC-148 (6), DEC-123), with the domain setting `Staff:EmailDomain` of
-    the web; the web-only run of `/implement-feature AUT-01` makes it once Task #321 has applied the owner's answer
-    of 2026-11-21 to #319 (a web-only run takes a screen `web/` already has when its `<ID> web` issue names it).
-  - The open Task #250 (`refactor(web)`) builds only the required marks of #158 on "Email công ty" and "Mật khẩu",
-    and nothing of #319.
+- **Builds**: built. Gap 15 closed with the pull request of R-USR-24 (issue #246), so every account has a username;
+  the pull request #338 (`feat(web): … (AUT-01)`, on `feat/aut-01-web`) built the change of #319 with the domain setting
+  `Staff:EmailDomain` of the web and the required marks of #158, and closed issue #320 `AUT-01 web` and Task #250.
 - **Artboards**: desktop (1440 px), where the show/hide button and "Đăng nhập" (busy) work in Play; narrow (390 px);
   states: field errors (an email without its domain) with the tooltip of the show/hide button, a sign-in error ("Tên
   đăng nhập, email hoặc mật khẩu không đúng."), the notice after a password change, loading. The page has no empty and

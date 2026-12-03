@@ -3,16 +3,18 @@
 One staff account: its staff profile (Hồ sơ nhân viên) and its sign-in account, with the actions to approve or reject
 it while it waits for approval (UC-140) and to disable or restore it (UC-005, UC-006).
 
-Loaded from `GET /api/v1/admin/staff/{id}`: name, email, employee code, joined date, left date, work phone, status,
-roles, and whether the default password is changed (`mustChangePassword`). No field of this account is editable yet
-(STF-01 creates, STF-02 disables and restores, STF-09 approves and rejects; STF-10 edits the HR profile below); the
-action "Cập nhật thông tin" is designed ahead and waits for gap 7, the photo for gap 8 (STF-10), the password reset link
-for gap 9 and the activity card for gap 10.
+Loaded from `GET /api/v1/admin/staff/{id}`: name, username, email, employee code, joined date, left date, work phone, status,
+roles, and whether the default password is changed (`mustChangePassword`). STF-01 creates it, STF-02 disables and restores it, STF-09 approves and rejects it, STF-10 edits the HR profile below
+and STF-13 lists its activity (gap 10, closed). STF-11 (DEC-132, DEC-145) edits the staff profile ("Cập nhật thông
+tin") and the roles ("Sửa vai trò") and regenerates the username and the email ("Sinh lại tên đăng nhập và email"):
+the change of #349 designs these parts, which wait for its web part (gaps 5 and 7). The photo waits for gap 8 (STF-10)
+and the password reset link for gap 9.
 
 The page groups what it shows by where it belongs (the owner's request of 2026-11-13): the card "Hồ sơ nhân viên" holds
 the staff profile (name, employee code, work phone, joined date, left date, and the photo of gap 8) and the card "Tài
-khoản" the sign-in account (email, roles, status, the default password, and the reset link of gap 9). An action sits
-in the row it changes: "Khóa tài khoản", "Khôi phục tài khoản" and "Khóa lại" in the row of the status.
+khoản" the sign-in account (username, email, roles, status, the default password, and the reset link of gap 9). An action sits
+in the row it changes: "Khóa tài khoản", "Khôi phục tài khoản" and "Khóa lại" in the row of the status, "Sửa vai trò" in the row of the roles and
+"Sinh lại tên đăng nhập và email" in the row of the username (STF-11).
 
 **The HR profile** (Hồ sơ nhân sự, STF-10, DEC-130, R-USR-18, R-SEC-15): for a user whose `permissions` hold
 `staff.pii.read`, four cards follow the card "Tài khoản": "Thông tin cá nhân" (the name on the identity document, the
@@ -80,6 +82,39 @@ it and moves the focus there; otherwise it sends `POST /api/v1/admin/staff/{id}/
 profile the page held is dropped, so the page shows the ANONYMIZED account, with the toast "Đã ẩn danh hóa tài
 khoản."; nothing can be done to it any more.
 
+**Action "Cập nhật thông tin"** (STF-11, R-USR-20, DEC-132; with `staff.update`, on a PENDING, ACTIVE or DISABLED
+account in the user's scope, not the user's own, not ANONYMIZED): the button in the header of the card "Hồ sơ nhân viên"
+opens a sheet with "Họ tên", "SĐT công việc" and "Ngày vào làm", filled with the account's values. The employee code is
+no field: it never changes (R-USR-24, DEC-145 (3)), and the username and the email do not follow the name, which the
+hint of "Họ tên" says. "Lưu" sends `PATCH /api/v1/admin/staff/{id}` with the `If-Match` of the loaded account; after a
+200 the sheet closes and the account shows as returned, with the toast "Đã cập nhật thông tin.". A DISABLED account
+keeps this action: its information stays editable (DEC-132 (4)).
+
+**Action "Sửa vai trò"** (STF-11, R-USR-20; with `staff.update`, on a PENDING or ACTIVE account in the user's scope, not
+the user's own): the button at the end of the row "Vai trò" of the card "Tài khoản" opens a dialog with one checkbox per
+role of `GET /api/v1/admin/staff/assignable-roles` (the roles the user may give, R-SEC-12, gap 2), the account's roles ticked, in the API's order; at least one is
+required (*Conventions*, **Required fields**). An account in the user's scope holds only roles of that list (R-SEC-12:
+every role of the account is in the scope), so the dialog shows all of its roles; an account outside it gets 409. That
+endpoint asks for `staff.create` today, which the Store Manager, a default holder of `staff.update`, does not hold: the
+pull request #349 leaves this open as a Needs decision item (opening it to `staff.update` too), and STF-11 builds the
+dialog as that answer says. "Lưu" sends `PUT
+/api/v1/admin/staff/{id}/roles` with the whole set and the `If-Match` of the loaded account; after a 200 the dialog
+closes and the account shows as returned, with the toast "Đã cập nhật vai trò."; the staff member's permissions follow
+at their next request (R-SEC-07). A DISABLED account keeps its roles (the API answers 409), so its row has no action.
+The row menu of an ACTIVE account on SCR-STF-01 opens this page with the dialog open (`/admin/staff/{id}?edit=roles`):
+the page opens it once the account has loaded and the user may edit the roles, then drops the query from the URL without
+a new history entry; otherwise it only shows the page.
+
+**Action "Sinh lại tên đăng nhập và email"** (STF-11, R-USR-21, DEC-145 (5); with `staff.email.update`, the Admin by
+default, on a PENDING or ACTIVE account in the user's scope, not the user's own): the row "Tên đăng nhập" of the card
+"Tài khoản" shows the username and, for that user, the hint "Sinh lại theo họ tên hiện tại khi họ tên đã sửa; mã nhân
+viên giữ nguyên." with the button. Nothing is typed: the API makes the username and the email from the current name and
+keeps the code (R-USR-24). A confirmation repeats the name, the employee code, the username and the email and says what
+follows; "Sinh lại" sends `POST /api/v1/admin/staff/{id}/identity` with the `If-Match` of the loaded account. After a 200 the confirmation closes and the account shows as returned, with the toast "Đã sinh lại tên đăng nhập và email." and "Tên đăng nhập mới:
+{username}.". On an ACTIVE account the staff member is signed out of every device (R-SEC-04), signs in again with the
+new username and the same password, and both emails are notified; a PENDING account changes in the database only, so its
+confirmation says that no notice is sent. A DISABLED account is refused (409), so its row has no action.
+
 **Action "Khóa tài khoản"** (with `staff.disable`, on an ACTIVE account; on a DISABLED account the same action is
 named "Khóa lại", for the case of a 500 below; not shown on the user's own account — the API refuses it anyway,
 R-USR-12): a dialog
@@ -109,6 +144,12 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
 | 404 or 409 on "Thu hồi" (not PENDING any more, not the creator) | Its `detail` in a toast; the confirmation closes and the account reloads (an account approved or rejected meanwhile then shows as it is, or the 404 of the first row) |
 | 409 on "Ẩn danh hóa" (not DISABLED, the user's own account, outside the scope) | Its `detail` in a toast; the confirmation closes and the account reloads |
 | 500 or no answer on "Thu hồi" or "Ẩn danh hóa" | The web's texts of [*Conventions*](conventions.md) in a toast; the confirmation closes and the account reloads |
+| 400 on "Lưu" of the sheet or of "Sửa vai trò" | Each `detail` under the field its `pointer` names, the others at the top of the form (*Conventions*, **Errors**) |
+| 409 on "Lưu" of "Sửa vai trò" with an item on the roles (a role outside the scope, the Admin role given or removed by a non-Admin, R-TX-11, the last active Admin, R-SEC-02) | Its `detail` under the group of roles; the dialog stays open with what was ticked (*Conventions*, **Errors**) |
+| 404 or another 409 on "Cập nhật thông tin", "Sửa vai trò" or "Sinh lại tên đăng nhập và email" (the user's own account, outside the scope, a DISABLED account for the roles or the identity) | Its `detail` in a toast; the sheet or the dialog closes and the account reloads |
+| 412 on the same three (the account changed since it loaded) | Its `detail` in a toast; the sheet or the dialog closes and the account reloads |
+| 500 or no answer on "Lưu" of the sheet or of "Sửa vai trò" | The web's texts of [*Conventions*](conventions.md) in a toast; the sheet or the dialog stays open with what was entered, so "Lưu" sends it again |
+| 500 or no answer on "Sinh lại" | The web's texts of [*Conventions*](conventions.md) in a toast; the confirmation closes and the account reloads, so the row shows the username the account has |
 
 ## Layout
 
@@ -157,9 +198,7 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
     (5)), with Undo2Icon and UserXIcon; each is confirmed in an AlertDialog whose submit is `destructive-soft` too.
   - **Texts** (`messages/vi.json`), all *new*, under `staff.account`: `pendingNotice.own` "Bạn đã tạo tài khoản này nên
     một người khác sẽ duyệt. Nếu đã nhập sai, hãy thu hồi rồi tạo lại." (in place of `pendingNotice.other` when
-    `canWithdraw` is true); `withdraw` "Thu hồi"; `withdrawDialog.title` "Thu hồi tài khoản này?", `.description` "Tài
-    khoản chờ duyệt bị xóa cùng hồ sơ và vai trò, không hoàn tác được. Email và mã nhân viên được giải phóng để bạn tạo
-    lại tài khoản đúng thông tin." and `.submit` "Thu hồi tài khoản", with the rows `summary.*` of SCR-STF-01; the
+    `canWithdraw` is true); `withdraw` "Thu hồi"; `withdrawDialog.title` "Thu hồi tài khoản này?", `.description` "Tài khoản chờ duyệt bị xóa cùng hồ sơ và vai trò, không hoàn tác được. Mã nhân viên đã cấp không được dùng lại: tài khoản bạn tạo lại sẽ có mã, tên đăng nhập và email mới." (changed by #349) and `.submit` "Thu hồi tài khoản", with the rows `summary.*` of SCR-STF-01; the
     toast `withdrawn` "Đã thu hồi tài khoản {name}." with its action `withdrawnCreate` "Tạo tài khoản mới"; the row
     `accountCard.personalData` "Dữ liệu cá nhân" with the value `accountCard.personalDataKept` "Đang lưu" and the hint
     `accountCard.anonymizeHint` "Khi nhân viên đã nghỉ yêu cầu xóa dữ liệu cá nhân, ẩn danh hóa tài khoản. Không hoàn
@@ -226,10 +265,8 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   - **Required fields**: `DisableDialog` marks "Ngày nghỉ việc" with ` *` once "Nhân viên nghỉ việc" is ticked
     (the picker is a button, so no `aria-required`; ticking sets today, as the built dialog does, so it is never
     empty) and shows `admin.requiredNote` (*new* unless an earlier build added it, with `admin.requiredMark`; the texts of SCR-STF-02) under the DialogDescription while it is; `UpdateSheet`
-    (gap 7) shows `admin.requiredNote` under the SheetDescription and marks "Họ tên", "Mã nhân viên" and "Ngày vào
-    làm"; the joined date may be empty (`staff_profiles.joined_date` is nullable), so its picker says it through its
-    new hint `updateSheet.joinedDateHint` "Bắt buộc; không sau hôm nay. Tài khoản chưa có ngày vào làm thì chọn ngày
-    nhân viên bắt đầu làm việc." (*new*), tied by `aria-describedby`; its phone hint drops "Không bắt buộc;" (an optional
+    (gap 7) shows `admin.requiredNote` under the SheetDescription and marks "Họ tên" and "Ngày vào làm" ("Mã nhân viên" left the sheet with #349); the joined date may be empty (`staff_profiles.joined_date` is nullable), so its picker says it through its
+    new hint `updateSheet.joinedDateHint` "Ngày nhân viên bắt đầu làm việc, có thể là ngày sắp tới. Mã nhân viên giữ nguyên khi đổi ngày này." (*new*; changed by #349: PATCH has the checks of creation, DEC-132 (1), so a later date is allowed as on SCR-STF-02), tied by `aria-describedby`; its phone hint drops "Không bắt buộc;" (an optional
     field has no mark and no hint says it), so `updateSheet.workPhoneHint` is "Từ 8 đến 15 chữ số, có thể bắt đầu
     bằng +." The sheet "Sửa thông tin cá nhân" has no required field (a masked field left empty keeps its value) and
     `Anonymize` already follows the bullet; the confirmations have no field.
@@ -244,6 +281,61 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   by its action, in place of `staff-approve-dialog.tsx`, `staff-reject-dialog.tsx` and `staff-withdraw-dialog.tsx`;
   these names replace the old ones in the bullets above and below. Approved by the merge of the pull request that
   wrote this bullet.
+- **Change of 2026-12-03, #349** (issue #272, STF-11; DEC-132, DEC-145, R-USR-20, R-USR-21, R-USR-24; DEC-141 (3)): on
+  the one page of this canvas, canvas version `1796273558-6877` (the version approved before it: `1794731137-483d`; the
+  ids in between were openings and type releases, which no Layout approved), drawn with the design system of 2026-12-03
+  (commit 228aa26); every artboard whose drawing changed is named `[Đổi 03/12/2026 · #349]`; approved by the merge of
+  the pull request that wrote this bullet. It designs the parts of STF-11, "Cập nhật thông tin" without the employee
+  code, "Sửa vai trò" and "Sinh lại tên đăng nhập và email" (gaps 5 and 7, the sections above), and corrects the
+  confirmations "Thu hồi" and "Từ chối", which promised to free the email and the employee code (R-USR-24: a code is
+  never reused, and a new account gets a new code, username and email).
+  - **Artboards**: the card "Tài khoản" of `Main`, so of every artboard that shows `Main` (`NoApprove`, `Approve`,
+    `Reject`, `Approved`, `Profile`, `EditPersonal`, `Dark`, `Disabled`, `DarkPending`, `Creator`, `Stale`, `Withdraw`,
+    `Anonymize`, `Anonymized`, `DarkAnonymize`, `ResetPassword`, `DisableDialog`, `RestoreDialog`, `UpdateSheet`), gains
+    the row "Tên đăng nhập" before "Email đăng nhập", with its hint and "Sinh lại tên đăng nhập và email" for the
+    fixture admin, and "Sửa vai trò" in the row "Vai trò"; its description is the new `accountCard.description`; "Cập
+    nhật thông tin" shows on every status but ANONYMIZED. `Narrow` (390 px, the fixture admin) and `NarrowCreator` (390
+    px, the fixture IT Support, who holds `staff.update` but not `staff.email.update`, so no "Sinh lại") take the same
+    rows, each action at full width under its value. `UpdateSheet` drops "Mã nhân viên" and its title "vẽ trước". New:
+    `Roles`, the dialog "Sửa vai trò" over the ACTIVE account (`view="profile"`), Cashier and Warehouse Keeper ticked
+    among the nine roles of the seed (the page lists them in the API's order, by name); `Identity`, the confirmation "Sinh lại tên đăng nhập và email?" over
+    the same account. `Withdraw` and `Reject` take the new descriptions. The sample usernames are the local part of the
+    old sample emails (`cashier.fixture`, `cashier.new`), as every sample of this canvas predates DEC-145; the page
+    shows what the API answers.
+  - **Visibility** (from `permissions` of `GET /api/v1/admin/me`; the API decides): "Cập nhật thông tin" with
+    `staff.update` on PENDING, ACTIVE and DISABLED; "Sửa vai trò" with `staff.update` on PENDING and ACTIVE; "Sinh lại
+    tên đăng nhập và email" with `staff.email.update` on PENDING and ACTIVE; none on the user's own account (409, R-USR-20, R-USR-21), and none on ANONYMIZED, which is final (R-USR-03; the
+    refusal of the API is confirmed when STF-11 is built). An account outside the user's scope gets the 409 of the answers table.
+  - **Required fields**: the sheet marks "Họ tên" and "Ngày vào làm"; the dialog "Sửa vai trò" marks its legend "Vai
+    trò" with ` *` and shows `admin.requiredNote` under its description; a submit with no role ticked shows its error
+    under the group and moves the focus to the first box, as SCR-STF-02 does. The confirmation of "Sinh lại" has no
+    field.
+  - **shadcn**: no `add`: `dialog`, `alert-dialog`, `checkbox`, `field`, `badge`, `sheet` and `tooltip` are installed.
+  - **Theme**: unchanged. "Sửa vai trò" (UserCogIcon) and "Sinh lại tên đăng nhập và email" (RefreshCwIcon) are Button
+    outline size sm, as "Cập nhật thông tin": they edit and erase nothing; the submit "Sinh lại" is `default` (DEC-123
+    (5) keeps `destructive-soft` for what deletes or erases). The new icon-only button is the corner close button of
+    "Sửa vai trò", in a Tooltip `ui.close`.
+  - **Texts** (`messages/vi.json`), under `staff.account`, *new* unless marked: `accountCard.username` "Tên đăng nhập",
+    `accountCard.regenerateIdentity` "Sinh lại tên đăng nhập và email" with its hint
+    `accountCard.regenerateIdentityHint` "Sinh lại theo họ tên hiện tại khi họ tên đã sửa; mã nhân viên giữ nguyên.",
+    `accountCard.editRoles` "Sửa vai trò"; `rolesDialog.title` "Sửa vai trò", `rolesDialog.description` "Vai trò quyết
+    định {name} được làm gì trong hệ thống. Thay đổi có hiệu lực từ thao tác kế tiếp của nhân viên.",
+    `rolesDialog.noRolesDescription` "Vai trò của bạn chưa được giao quản lý vai trò nào, nên chưa sửa được vai trò. Liên hệ quản trị viên để được cấp." and `rolesDialog.rolesErrorDescription` "Chưa tải được danh sách vai trò, nên chưa sửa được vai trò. Thử lại sau." (in place of the descriptions of SCR-STF-02, which speak of creating), `rolesDialog.submit` "Lưu", the toast
+    `rolesUpdated` "Đã cập nhật vai trò." (the legend, hint and errors of the roles are those of SCR-STF-02 under
+    `staff.create`); `identityDialog.title` "Sinh lại tên đăng nhập và email?", `identityDialog.description` "Tên đăng
+    nhập và email mới được sinh từ họ tên hiện tại; mã nhân viên giữ nguyên. Nhân viên bị đăng xuất khỏi mọi thiết bị,
+    đăng nhập lại bằng tên mới với mật khẩu đang có, và nhận thông báo ở cả email cũ và email mới.",
+    `identityDialog.descriptionPending` "Tên đăng nhập và email mới được sinh từ họ tên hiện tại; mã nhân viên giữ
+    nguyên. Tài khoản chưa được duyệt nên chưa có thông báo nào được gửi.", `identityDialog.submit` "Sinh lại", the row `summary.username` "Tên đăng nhập" beside `summary.name`, `.email` and `.employeeCode` (*new* unless STF-14 added it first), the toast
+    `identityRegenerated` "Đã sinh lại tên đăng nhập và email." with `identityRegeneratedHint` "Tên đăng nhập mới:
+    {username}."; changed: `accountCard.description`, `updateSheet.description`, `updateSheet.nameHint` and
+    `withdrawDialog.description` (their texts above), and `rejectDialog.description` of SCR-STF-01;
+    `updateSheet.employeeCodeHint` is not added.
+  - **Component tree**: the entries marked (STF-11) and #349 above: `staff-update-sheet.tsx` without the code, the rows
+    of `staff-account-login-section.tsx`, `staff-roles-dialog.tsx`, `staff-identity-dialog.tsx` and their hook
+    `hooks/use-staff-update.ts`; the paths moved by the build of SCR-ACC-01 (`@/components/app/section-nav.tsx`,
+    `@/hooks/use-active-section.ts`, `@/components/app/profile-photo.tsx`) and the activity card of STF-13 are written
+    as built.
 - **Builds**, each part by its feature, on the page as it is then:
   - from the change of #158: issue #244 (STF-02 web) builds the frame as SCR-ADM-01 has it then and the mark and note
     of "Khóa tài khoản" in `staff-disable-dialog.tsx`; STF-11 the marks, note and hints of the sheet (gap 7).
@@ -259,11 +351,14 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
     the confirmation of "Duyệt" of a document are not drawn: their buttons are, and a Layout pull request of
     this screen draws them before the web part of STF-10 builds them; `/implement-feature STF-10` does not build the
     web part of STF-10 until it has merged, and DEC-130 also asks for a Layout of SCR-ACC-01 first.
-  - STF-11: "Cập nhật thông tin" and its sheet (gap 7); the role editing and the email dialog need a Layout pull
-    request first (gaps 5 and 7).
+  - STF-11: "Cập nhật thông tin" and its sheet, "Sửa vai trò" and its dialog, the row "Tên đăng nhập" with "Sinh lại tên
+    đăng nhập và email" and its confirmation (gaps 5 and 7), as the change of #349 draws them, and on SCR-STF-01 the item
+    "Sửa vai trò" of the menu of an ACTIVE row. The roles field `staff-create-roles-field.tsx` and its keys under
+    `staff.create` are made by whichever comes first of STF-11 and the web-only run of STF-01 (SCR-STF-02), which is
+    not built yet; the dialog's source of roles follows the answer to the Needs decision item of #349.
   - STF-12: the row of the last reset link, "Gửi link đặt lại mật khẩu" and its confirmation (gap 9), after the
     Layout pull request that changes its two texts.
-  - STF-13: the activity card (gap 10).
+  - STF-13: the activity card (gap 10), built.
 - **Artboards**, desktop 1440 px unless named. Of the PENDING sample "Thu ngân mới (fixture)" (the sample of the
   canvas of SCR-STF-01, not a fixture yet): the page signed in as the fixture admin, whose `canApprove` is true, with
   "Từ chối", "Duyệt" and the section navigation working in Play, and the card of an account without an HR profile;
@@ -283,16 +378,14 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   profile (the label over the value, "Hiện" at the end of the value's line, the documents as a list). 404 and error of
   the account keep the design of 2026-11-11, now on this canvas (artboards `NotFound` and `Error`: an Empty in the
   column, no navigation), and the wide screen its 2560 px artboard `Wide` (the column keeps 1024 px and centres). No permission is the page of SCR-ADM-01 (`RequirePermission` with
-  `staff.read`). After a rejection the page is SCR-STF-01, not drawn again. Drawn ahead and not built until their
-  features: "Cập nhật thông tin" (gap 7), the row of the last reset link with "Gửi link đặt lại mật khẩu" (gap 9) and
-  the activity card (gap 10). The only icon-only button is the corner close button of the sheet, drawn with its tooltip
+  `staff.read`). After a rejection the page is SCR-STF-01, not drawn again. Drawn ahead and not built until its feature: the row of the last reset link with "Gửi link đặt lại mật khẩu" (gap 9);
+  the activity card is built (STF-13) and the parts of STF-11 are those of the change of #349. The icon-only buttons are the corner close buttons of the sheet and, from #349, of "Sửa vai trò", drawn with its tooltip
   open (an empty date picker shows "—", not an icon alone).
-- **shadcn**: no `add` for what the first build makes (the notice is the installed `alert`); `shadcn add toggle-group`
-  comes with the activity card of gap 10, the only part that needs a component not installed. The section navigation is
-  plain links on the tokens (shadcn has no table of contents; `sidebar` is the app's menu and too heavy here). It lives
-  in this module (`components/section-nav.tsx`, `hooks/use-active-section.ts`) while only this screen uses it (DEC-118
-  (1), `docs/FRONTEND.md`, *Modules and boundaries*); the pull request that builds the Layout of SCR-ACC-01, which takes
-  the same layout, moves both to `components/app/` and `@/hooks`.
+- **shadcn**: no `add` for what the first build makes (the notice is the installed `alert`); `toggle-group`, the one
+  component the activity card needed, was added by STF-13. The section navigation is plain links on the tokens (shadcn
+  has no table of contents; `sidebar` is the app's menu and too heavy here). It is shared with SCR-ACC-01, which takes
+  the same layout, so its build moved it to `components/app/section-nav.tsx` and `@/hooks/use-active-section.ts`
+  (DEC-118 (1), `docs/FRONTEND.md`, *Modules and boundaries*).
 - **Theme**: unchanged and built: the soft status badges (`success` on `success-soft`, DISABLED `secondary`,
   ANONYMIZED `outline`) and the Button variant `destructive-soft` of the previous Layout of this screen are in
   `app/globals.css` and `components/ui/` since the pull request of STF-02, with their `.dark` values since AUT-04
@@ -308,7 +401,7 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   200px, `sticky top-6` (24px, the page padding; the header of SCR-ADM-01 scrolls with the page) with `self-start` on
   its grid cell, and lists one link per card, in page order, with the card's title as its text
   (`staff.account.info.title`, `.accountCard.title`, with STF-10 the titles of the HR profile's cards for a holder of
-  `staff.pii.read`, and `.activity.title`; the last only once gap 10 is built); a link text wraps, never cut short. It
+  `staff.pii.read`, and `.activity.title` for a holder of `staff.activity.read`, built by STF-13); a link text wraps, never cut short. It
   is navigation, not content, so it sits on the page ground like the menu of SCR-ADM-01, an exception to **Grouping**.
   Each card is a `section` with an `id` (`info`, `account`, `hr` or `personal`, `contact`, `work` and `documents`,
   `activity`), `aria-labelledby` its title and `scroll-margin-top` 24px; the titles are `h2` with the ids `<id>-title`
@@ -409,7 +502,7 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   `resetDialog.title` "Gửi link đặt lại mật khẩu?", `resetDialog.description` "Hệ thống gửi email tới {email} với link
   đặt mật khẩu mới, hết hạn sau 1 giờ. Nhân viên bị đăng xuất khỏi mọi thiết bị ngay khi bạn xác nhận; mật khẩu cũ vẫn
   dùng được cho tới khi họ đặt mật khẩu mới.", `resetDialog.submit` "Gửi link" and the toast `resetSent` "Đã gửi link
-  đặt lại mật khẩu." (*new*); for gap 10, not built yet: `activity.title` "Hoạt động", `activity.description` "Việc nhân
+  đặt lại mật khẩu." (*new*); for gap 10, built by STF-13: `activity.title` "Hoạt động", `activity.description` "Việc nhân
   viên đã làm trong hệ thống và những thay đổi trên tài khoản này, mới nhất trước.", the filters `activity.range`
   "Khoảng thời gian", `activity.type` "Loại hoạt động", `activity.area` "Khu vực", `activity.scope` "Liên quan" with
   `activity.scopeAll` "Tất cả", `activity.scopeBy` "Do nhân viên làm" and `activity.scopeOn` "Trên tài khoản",
@@ -426,7 +519,7 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   (changed from "Thông tin ghi khi tạo tài khoản, dùng để liên hệ và phân quyền."); its labels
   `staff.list.columns.name`, `.employeeCode`, `.joinedDate`, `.leftDate`, with `workPhone` "SĐT công việc", and
   `staff.list.noValue` "—" for an empty value; the account card `accountCard.title` "Tài khoản" and
-  `accountCard.description` "Email đăng nhập, vai trò, trạng thái và mật khẩu của tài khoản." (*new*), its labels
+  `accountCard.description` "Tên đăng nhập, email, vai trò, trạng thái và mật khẩu của tài khoản." (*new*; changed by #349), its labels
   `accountCard.email` "Email đăng nhập" (*new*), `staff.list.columns.roles` and `staff.list.columns.status`, the badges
   `staff.list.status.active` and `.disabled`, with `status.anonymized` "Đã ẩn danh", and the hint of the status row
   `status.description` "Tài khoản bị khóa không đăng nhập được; khôi phục để nhân viên dùng lại." (on ACTIVE and
@@ -450,12 +543,9 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   of its button and its tooltip), `ui.calendar.nav` "Chọn tháng" (the nav's name), `ui.calendar.today` "hôm nay" and
   `ui.calendar.selected` "đã chọn" (the parts a day button's name adds) (*new*), and a key of the same namespace for any
   other label the installed version reads; `ui.close` "Đóng" (the tooltip of the close button of the dialog and of the
-  sheet); `disableDialog.leftDateFuture` "Ngày vào làm sau hôm nay, nên chưa ghi được ngày nghỉ việc." (*new*); for gap
-  7, not built yet: `update` "Cập nhật thông tin", `updateSheet.title` "Cập nhật thông tin nhân viên",
-  `updateSheet.description` "Sửa họ tên, mã, số điện thoại và ngày vào làm. Email và vai trò chưa đổi được ở đây.", the
-  labels `staff.list.columns.name`, `.employeeCode`, `workPhone`, `staff.list.columns.joinedDate`, the hints
-  `updateSheet.nameHint` "Tối đa 100 ký tự.", `updateSheet.employeeCodeHint` "Tối đa 50 ký tự, không để khoảng trắng ở
-  đầu hoặc cuối." and `updateSheet.workPhoneHint` "Từ 8 đến 15 chữ số, có thể bắt đầu bằng +.", the
+  sheet); `disableDialog.leftDateFuture` "Ngày vào làm sau hôm nay, nên chưa ghi được ngày nghỉ việc." (*new*); for gap 7, not built yet, STF-11 builds them (changed by #349): `update` "Cập nhật thông tin", `updateSheet.title` "Cập nhật thông tin nhân
+  viên", `updateSheet.description` "Sửa họ tên, số điện thoại và ngày vào làm. Mã nhân viên không bao giờ đổi; vai trò sửa ở phần Tài khoản.", the labels `staff.list.columns.name`, `workPhone`, `staff.list.columns.joinedDate`, the hints
+  `updateSheet.nameHint` "Tối đa 100 ký tự. Tên đăng nhập và email không đổi theo họ tên." and `updateSheet.workPhoneHint` "Từ 8 đến 15 chữ số, có thể bắt đầu bằng +.", the
   placeholder `updateSheet.workPhonePlaceholder` "0901234567", `updateSheet.submit` "Lưu" and the toast `updated` "Đã
   cập nhật thông tin." (*new*). The date pickers and the checkbox have no placeholder.
 - **Component tree** (DEC-118 (3)), under `web/src/features/identity/staff-accounts/components/`; the route
@@ -484,31 +574,31 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   │                                      with `.accountCard.title`; with STF-10, for a holder of `staff.pii.read`, id hr
   │                                      with `staff.profile.hr.title` while the account has no HR profile or its load
   │                                      failed, else ids personal, contact, work and documents with their titles; id
-  │                                      activity with `.activity.title` once gap 10 is built); it reads the HR profile
+  │                                      activity with `.activity.title` for `staff.activity.read`, STF-13); it reads the HR profile
   │                                      with the same hook as the HR section (`use-staff-hr-profile.ts`, one TanStack
   │                                      query keyed by the account's id, so one request), and lists id hr while that
   │                                      query loads; calls useActiveSection with the items and renders SectionNav with
   │                                      the label `admin.sectionNav.label`, the current id and the select handler;
   │                                      scrolls to the hash once the account has loaded, or once the profile has loaded
   │                                      for a hash of its cards
-  │   ├── section-nav.tsx                presentational — props: label, items (id, label), currentId, onSelect;
+  │   ├── @/components/app/section-nav.tsx presentational — props: label, items (id, label), currentId, onSelect;
   │   │                                  `nav` aria-labelledby its visible title (`text-xs font-medium`,
   │   │                                  muted-foreground); one link per item to #id, 32px high, radius-md,
   │   │                                  muted-foreground, accent on hover, text wrapping, focus as the base ring of
   │   │                                  button.tsx (`outline-none focus-visible:ring-[3px]
   │   │                                  focus-visible:ring-ring/50`); the current one accent, foreground, weight 500,
-  │   │                                  aria-current="location"; a click calls onSelect — no shadcn component (moves to
-  │   │                                  components/app/ with SCR-ACC-01)
-  │   └── ../hooks/use-active-section.ts the current id: one IntersectionObserver on the sections and the
+  │   │                                  aria-current="location"; a click calls onSelect — no shadcn component (moved
+  │   │                                  to components/app/ by the build of SCR-ACC-01)
+  │   └── @/hooks/use-active-section.ts  the current id: one IntersectionObserver on the sections and the
   │                                      sentinel `staff-account-end` of the layout (the line 24px plus a third
   │                                      of the viewport from the top; the last id at the sentinel only when the
   │                                      document scrolls, else the first; a clicked id until the next scroll,
   │                                      from the build of SCR-ACC-01); select: scrolls to the section
   │                                      (smooth unless reduced motion), focuses its h2 (`<id>-title`) and
-  │                                      replaces the hash (moves to @/hooks with SCR-ACC-01)
+  │                                      replaces the hash (moved to @/hooks by SCR-ACC-01)
   ├── staff-account-heading-section.tsx  an Avatar of 64px (56px narrow), kept at the owner's request in addition to
   │                                      the photo of the details card, `aria-hidden` always: with the initials
-  │                                      (`initials` of `@/utils/initials`, as `staff-photo.tsx`) and, once gap 8
+  │                                      (`initials` of `@/utils/initials`, as `profile-photo.tsx`) and, once gap 8
   │                                      gives a photo, with AvatarImage `alt=""` (the photo of the details card
   │                                      carries `info.photoAlt`); beside it the h1 `name` with the status badge and
   │                                      a muted line `email · employeeCode` (the email alone when the code is
@@ -548,8 +638,9 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   │                                      info-title; CardTitle `info.title` as an h2 with id info-title and tabindex
   │                                      -1, scroll-margin-top 24px on the section; CardDescription
   │                                      `info.description`; CardAction: the Button outline size sm "Cập nhật thông
-  │                                      tin" (`update`, PencilIcon), which opens the sheet: not built until gap 7
-  │                                      closes, so the first build shows no button (every card of this page has its
+  │                                      tin" (`update`, PencilIcon), which opens the sheet, with `staff.update` on
+  │                                      every status but ANONYMIZED, not on the user's own account, built by STF-11
+  │                                      (every card of this page has its
   │                                      edit action in CardAction; below `@xl` the CardAction goes under the
   │                                      description at full width). CardContent is a `@container` sized by the
   │                                      card, not the viewport (the menu changes the card's width): the photo block
@@ -568,8 +659,8 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   │                                      card with Skeleton of its title, five rows and a round photo; on a 404 or a
   │                                      failed load it renders nothing (the heading section shows the Empty) — card,
   │                                      skeleton, avatar, button
-  │   ├── staff-photo.tsx                (moves to components/app/profile-photo.tsx with SCR-ACC-01, its texts
-  │   │                                  then props) presentational — props: `name`, `photoUrl?`, `onChoose?`;
+  │   ├── @/components/app/profile-photo.tsx (moved there by the build of SCR-ACC-01, its texts
+  │   │                                  props) presentational — props: `name`, with STF-10 `photoUrl?` and `onChoose?`;
   │   │                                  an Avatar of 160px (96px below `@xl`): AvatarFallback with the
   │   │                                  initials (the first letter of the first and of the last word of `name` that
   │   │                                  start with a letter; one letter for a one-word name; `initials` of
@@ -582,24 +673,40 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   │   │                                  with its FieldDescription `info.photoHint` tied by aria-describedby; the first
   │   │                                  build passes neither `photoUrl` nor `onChoose` and shows the Avatar alone —
   │   │                                  avatar, button
-  │   └── staff-update-sheet.tsx         gap 7, not built: Sheet (right; bottom on a narrow screen): SheetTitle
-  │                                      `updateSheet.title`, SheetDescription `updateSheet.description`; the
-  │                                      Fields Họ tên (`nameHint`), Mã nhân viên (`employeeCodeHint`), SĐT công
-  │                                      việc (`workPhoneHint`, placeholder `workPhonePlaceholder`, type tel) and
-  │                                      Ngày vào làm (a date picker like the dialog's), each hint tied by
-  │                                      aria-describedby; Email (gap 5) and Vai trò (gap 2) left out; the corner
-  │                                      close button in a Tooltip `ui.close`; footer "Lưu" (default) and "Hủy"
-  │                                      (outline); the rules of its endpoint come with the Decision of gap 7 — sheet,
-  │                                      field, input, popover, calendar, button
+  │   └── staff-update-sheet.tsx         (STF-11, changed by #349) Sheet (right; bottom on a narrow screen): SheetTitle
+  │                                      `updateSheet.title`, SheetDescription `updateSheet.description`,
+  │                                      `admin.requiredNote`; the Fields Họ tên with ` *` (`nameHint`), SĐT công việc
+  │                                      (`workPhoneHint`, placeholder `workPhonePlaceholder`, type tel) and Ngày vào
+  │                                      làm with ` *` (the date picker of SCR-STF-02, 50 years back to 1 year ahead,
+  │                                      `joinedDateHint`), each hint
+  │                                      tied by aria-describedby, filled with the account's values; no Mã nhân viên (it
+  │                                      never changes, R-USR-24), no email or roles (the card "Tài khoản"); the checks
+  │                                      of SCR-STF-02 (`staff.create.validation.nameRequired`, `.nameTooLong`,
+  │                                      `.workPhoneInvalid`) before sending; the corner close button in a Tooltip
+  │                                      `ui.close`; footer "Lưu" (default, disabled with LoaderCircleIcon while the
+  │                                      request runs) and "Hủy" (outline); `../hooks/use-staff-update.ts` sends `PATCH
+  │                                      /api/v1/admin/staff/{id}` with the account's `If-Match`: on 200 it closes the
+  │                                      sheet, sets the account's query to the answer, invalidates the staff list and
+  │                                      shows the toast `updated`; a 400 under its fields, the other problems as the
+  │                                      answers table says — sheet, field, input, popover, calendar, tooltip, button
   ├── staff-account-login-section.tsx    the card "Tài khoản", in place of the status card and of the password card
   │                                      (`staff-account-status-section.tsx` becomes this file): Card as a `section`
   │                                      id account, aria-labelledby account-title; CardTitle `accountCard.title` as
   │                                      an h2 with id account-title and tabindex -1, scroll-margin-top 24px;
   │                                      CardDescription `accountCard.description`; a `dl` of rows divided like the
   │                                      details card, each row label 136px | value | action from `@sm`, below it the
-  │                                      label, the value, then the action at full width: `accountCard.email` with
-  │                                      the email (it wraps, never cut short); `staff.list.columns.roles` with one
-  │                                      Badge secondary per role; `staff.list.columns.status` with the status badge
+  │                                      label, the value, then the action at full width: `accountCard.username` with
+  │                                      the username and, with `staff.email.update` on PENDING or ACTIVE, not on the
+  │                                      user's own account (STF-11), under it the hint
+  │                                      `accountCard.regenerateIdentityHint` and at the end of the row the Button
+  │                                      outline size sm `accountCard.regenerateIdentity` (RefreshCwIcon),
+  │                                      aria-describedby the hint, which opens `staff-identity-dialog.tsx`;
+  │                                      `accountCard.email` with the email (it wraps, never cut short);
+  │                                      `staff.list.columns.roles` with one Badge secondary per role and, with
+  │                                      `staff.update` on PENDING or ACTIVE, not on the user's own account (STF-11), at
+  │                                      the end of the row the Button outline size sm `accountCard.editRoles`
+  │                                      (UserCogIcon), which opens `staff-roles-dialog.tsx`;
+  │                                      `staff.list.columns.status` with the status badge
   │                                      and under it the hint `status.description` (ACTIVE, DISABLED) or
   │                                      `status.pendingDescription` (PENDING) and, with `staff.disable`, its
   │                                      actions at the end of the row: on ACTIVE "Khóa tài khoản" (destructive-soft,
@@ -622,7 +729,7 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   │                                      shows the account returned and a toast `disabled` or `restored`; the 409s of
   │                                      the table above in a toast, `concurrency-conflict` also reloads; the 500 of
   │                                      "Khóa" in the toast of *Conventions*, then reloads; loading: the card with
-  │                                      Skeleton of its title and four rows; on a 404 or a failed load it renders
+  │                                      Skeleton of its title and five rows; on a 404 or a failed load it renders
   │                                      nothing — card, badge, button, skeleton
   │   ├── staff-disable-dialog.tsx       props: the account (`id`, `name`, `joinedDate`, `leftDate`), `open` and
   │   │                                  `onOpenChange`, so that a row of SCR-STF-01 opens it too; Dialog: DialogTitle
@@ -650,6 +757,36 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   │   │                                  default, not AlertDialogAction, which would close at once), disabled with
   │   │                                  LoaderCircleIcon until the answer comes; closes on 200, and on any problem
   │   │                                  after its toast (a 404, a 500 or no answer also reloads) — alert-dialog, button
+  │   ├── staff-roles-dialog.tsx         (STF-11, #349) opened from the row of the roles, and at once when the page
+  │   │                                  loads with `?edit=roles` and the user may edit them (the query then dropped
+  │   │                                  with `router.replace`); Dialog: DialogTitle `rolesDialog.title`,
+  │   │                                  DialogDescription `rolesDialog.description` with the name,
+  │   │                                  `admin.requiredNote`; the roles field of SCR-STF-02
+  │   │                                  (`staff-create-roles-field.tsx`, the same module, with its loading, empty and
+  │   │                                  error states and `staff.create.rolesHint`; its empty and error descriptions
+  │   │                                  props, here `rolesDialog.noRolesDescription` and `.rolesErrorDescription`)
+  │   │                                  fed by the assignable roles (Needs decision of #349), the account's roles
+  │   │                                  ticked; a 409 with an item on the roles under the group; a submit with none ticked shows
+  │   │                                  `staff.create.validation.rolesRequired` (above 20, `.rolesTooMany`) as its
+  │   │                                  FieldError and focuses the first box; the corner close button in a Tooltip
+  │   │                                  `ui.close`; footer "Hủy" (outline) and `rolesDialog.submit` (default), disabled
+  │   │                                  with LoaderCircleIcon while the request runs; `../hooks/use-staff-update.ts`
+  │   │                                  sends `PUT /api/v1/admin/staff/{id}/roles` with the account's `If-Match`: on
+  │   │                                  200 it closes the dialog, sets the account's query to the answer, invalidates
+  │   │                                  the staff list and shows the toast `rolesUpdated`; the problems as the answers
+  │   │                                  table says — dialog, field, checkbox, badge, tooltip, button
+  │   ├── staff-identity-dialog.tsx      (STF-11, #349) AlertDialog: AlertDialogTitle `identityDialog.title`,
+  │   │                                  AlertDialogDescription `identityDialog.description` (ACTIVE) or
+  │   │                                  `.descriptionPending` (PENDING); the `dl` `summary.name`,
+  │   │                                  `summary.employeeCode`, `summary.username`, `summary.email`; AlertDialogCancel
+  │   │                                  "Hủy" and `identityDialog.submit` (a Button default with RefreshCwIcon, not
+  │   │                                  AlertDialogAction, which would close at once), disabled with LoaderCircleIcon
+  │   │                                  until the answer comes; `../hooks/use-staff-update.ts` sends `POST
+  │   │                                  /api/v1/admin/staff/{id}/identity` with the account's `If-Match`: on 200 it
+  │   │                                  closes the confirmation, sets the account's query to the answer, invalidates the staff list and shows
+  │   │                                  the toast `identityRegenerated` with `identityRegeneratedHint` (the new
+  │   │                                  username); on any problem it closes after its toast and reloads the account —
+  │   │                                  alert-dialog, button
   │   └── staff-reset-password-dialog.tsx gap 9, not built: AlertDialog: AlertDialogTitle `resetDialog.title`,
   │                                      AlertDialogDescription `resetDialog.description` with the account's email;
   │                                      AlertDialogCancel "Hủy" and "Gửi link" (a Button default, disabled with
@@ -789,8 +926,8 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   │                                      document: an Empty (FileIcon) with EmptyTitle `documents.empty` and
   │                                      EmptyDescription `documents.emptyDescription` in place of the table — card,
   │                                      table, badge, button, empty
-  ├── staff-account-activity-section.tsx gap 10, not built until its Decision, and absent from the navigation until
-  │                                      then: Card as a `section` id activity, aria-labelledby activity-title;
+  ├── staff-account-activity-section.tsx (STF-13, built; gap 10 closed) for a holder of `staff.activity.read`, as its
+  │                                      link of the navigation: Card as a `section` id activity, aria-labelledby activity-title;
   │                                      CardTitle `activity.title` as an h2 (id activity-title, tabindex -1),
   │                                      CardDescription `activity.description`; from `@xl` a filter row that wraps:
   │                                      the date range picker `activity.range` (Popover with a Calendar of two
