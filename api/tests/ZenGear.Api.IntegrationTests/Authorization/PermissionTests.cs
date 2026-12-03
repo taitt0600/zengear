@@ -99,6 +99,29 @@ public class PermissionTests : IntegrationTestBase
         await response.ShouldBeForbiddenProblemAsync("/problems/account-not-registered", ruleId: null);
     }
 
+    [TestCase(TestEndpointsController.TestPermission)]
+    [TestCase(TestEndpointsController.TestOtherPermission)]
+    public async Task R_SEC_03_an_endpoint_naming_two_keys_accepts_either(string granted)
+    {
+        var userId = await TestUsers.InsertAsync(Uid);
+        var role = await TestRoles.InsertAsync("Store Manager");
+        await TestRoles.AssignAsync(userId, role);
+        await TestRoles.GrantAsync(role, granted);
+
+        (await GetAsync($"{Path}/one-of")).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Test]
+    public async Task R_SEC_03_an_endpoint_naming_two_keys_refuses_a_caller_with_neither()
+    {
+        var userId = await TestUsers.InsertAsync(Uid);
+        var role = await TestRoles.InsertAsync("Cashier");
+        await TestRoles.AssignAsync(userId, role);
+        await TestRoles.GrantAsync(role, "order.confirm");
+
+        await (await GetAsync($"{Path}/one-of")).ShouldBeForbiddenProblemAsync("/problems/permission-denied", "R-SEC-03");
+    }
+
     [Test]
     public async Task R_SEC_03_no_token_on_permission_endpoint_is_401()
     {

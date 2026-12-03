@@ -16,6 +16,12 @@ public static class PermissionKeys
     public const string StaffDisable = "staff.disable";
 
     /// <summary>
+    /// Change the name, work phone and joined date of a staff account and replace its roles (STF-11, R-USR-20); also
+    /// opens the list of assignable roles (DEC-160).
+    /// </summary>
+    public const string StaffUpdate = "staff.update";
+
+    /// <summary>
     /// Approve or reject a staff account created by someone else (STF-09, R-USR-17, DEC-128 (1)); a holder creates
     /// accounts ACTIVE at once.
     /// </summary>

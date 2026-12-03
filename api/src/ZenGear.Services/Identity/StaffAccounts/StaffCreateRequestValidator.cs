@@ -1,13 +1,12 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
 using FluentValidation;
 using FluentValidation.Results;
 
 namespace ZenGear.Services.Identity.StaffAccounts;
 
 /// <summary>
-/// Input of <see cref="StaffCreateRequest"/> (400), one code per check (DEC-117 (2)). An empty role list is not an input
-/// error but R-SEC-01 (409), checked by <see cref="StaffService"/>.
+/// Input of <see cref="StaffCreateRequest"/> (400), one code per check (DEC-117 (2)), with the rules of
+/// <see cref="StaffAccountRules"/> that the update shares. An empty role list is not an input error but R-SEC-01 (409),
+/// checked by <see cref="StaffService"/>.
 /// </summary>
 public sealed class StaffCreateRequestValidator : AbstractValidator<StaffCreateRequest>
 {
@@ -51,25 +50,11 @@ public sealed class StaffCreateRequestValidator : AbstractValidator<StaffCreateR
 
     public StaffCreateRequestValidator()
     {
-        RuleFor(r => r.Name).Cascade(CascadeMode.Stop)
-            .Must(n => !string.IsNullOrWhiteSpace(n)).WithErrorCode(NameRequired)
-            .Must((_, n, context) => FitsMaxLength(n?.Trim().Length ?? 0, NameMaxLength, context)).WithErrorCode(NameTooLong)
-            .Must(n => n is not null && StaffIdentityGenerator.UsernameLength(n) is not null).WithErrorCode(NameNoLetter)
-            .Must((_, n, context) => FitsMaxLength(StaffIdentityGenerator.UsernameLength(n ?? "") ?? 0, UsernameMaxLength, context))
-            .WithErrorCode(NameUsernameTooLong);
-
-        RuleFor(r => r.JoinedDate).Cascade(CascadeMode.Stop)
-            .NotEmpty().WithErrorCode(JoinedDateRequired)
-            .Must(IsInCodeCentury).WithErrorCode(JoinedDateOutOfRange);
-
-        RuleFor(r => r.WorkPhone)
-            .Must(IsWorkPhone).WithErrorCode(WorkPhoneInvalid)
-            .When(r => r.WorkPhone is not null);
-
-        RuleFor(r => r.RoleIds).Cascade(CascadeMode.Stop)
-            .NotNull().WithErrorCode(RoleIdsRequired)
-            .Must(HasAtMostMaxRoles).WithErrorCode(RoleIdsTooMany);
-        RuleForEach(r => r.RoleIds).NotEmpty().WithErrorCode(RoleIdEmpty);
+        RuleFor(r => r.Name).StaffName();
+        RuleFor(r => r.JoinedDate).StaffJoinedDate();
+        RuleFor(r => r.WorkPhone).StaffWorkPhone();
+        RuleFor(r => r.RoleIds).StaffRoleIds();
+        RuleForEach(r => r.RoleIds).StaffRoleId();
     }
 
     /// <summary>
@@ -84,38 +69,4 @@ public sealed class StaffCreateRequestValidator : AbstractValidator<StaffCreateR
             .Validate(new StaffCreateRequest(name, joinedDate, null, []),
                 o => o.IncludeProperties(nameof(StaffCreateRequest.Name), nameof(StaffCreateRequest.JoinedDate)))
             .Errors;
-
-    /// <summary>
-    /// Also gives the years to the text of the error (<c>{From}</c>, <c>{To}</c>), as text so that they are not written
-    /// with a thousands separator (2.000) in Vietnamese.
-    /// </summary>
-    private static bool IsInCodeCentury(StaffCreateRequest request, DateOnly joinedDate, ValidationContext<StaffCreateRequest> context)
-    {
-        context.MessageFormatter
-            .AppendArgument("From", StaffIdentityGenerator.MinYear.ToString(CultureInfo.InvariantCulture))
-            .AppendArgument("To", StaffIdentityGenerator.MaxYear.ToString(CultureInfo.InvariantCulture));
-        return joinedDate.Year is >= StaffIdentityGenerator.MinYear and <= StaffIdentityGenerator.MaxYear;
-    }
-
-    /// <summary>Also gives the limit to the text of the error (<c>{MaxLength}</c>).</summary>
-    private static bool FitsMaxLength(int length, int maxLength, ValidationContext<StaffCreateRequest> context)
-    {
-        context.MessageFormatter.AppendArgument("MaxLength", maxLength);
-        return length <= maxLength;
-    }
-
-    /// <summary>Also gives the digit counts to the text of the error (<c>{MinDigits}</c>, <c>{MaxDigits}</c>).</summary>
-    private static bool IsWorkPhone(StaffCreateRequest request, string? phone, ValidationContext<StaffCreateRequest> context)
-    {
-        context.MessageFormatter.AppendArgument("MinDigits", WorkPhoneMinDigits).AppendArgument("MaxDigits", WorkPhoneMaxDigits);
-        return phone is not null && Regex.IsMatch(phone, WorkPhonePattern, RegexOptions.None, TimeSpan.FromMilliseconds(100));
-    }
-
-    /// <summary>Also gives the limit to the text of the error (<c>{MaxCount}</c>).</summary>
-    private static bool HasAtMostMaxRoles(StaffCreateRequest request, IReadOnlyList<Guid>? roleIds,
-        ValidationContext<StaffCreateRequest> context)
-    {
-        context.MessageFormatter.AppendArgument("MaxCount", MaxRoles);
-        return roleIds is not null && roleIds.Count <= MaxRoles;
-    }
 }

@@ -198,7 +198,7 @@ describe('the activity card', () => {
           target: { type: 'user', display: 'deleted', id: null, name: null },
         }),
         event(6, { action: 'auth.sign_in', area: 'auth', target: null }),
-        event(7, { action: 'staff.updated' as StaffActivityDto['action'] }),
+        event(7, { action: 'staff.renamed' as StaffActivityDto['action'] }),
       ]),
     )
     renderAccount(manager.id, READER)

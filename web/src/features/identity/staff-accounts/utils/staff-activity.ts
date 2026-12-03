@@ -114,7 +114,7 @@ export function activeFilterCount(filters: ActivityFilters, today: string): numb
   ].filter(Boolean).length
 }
 
-/** The message of each action, under `staff.account.activity`; STF-11 and STF-12 add theirs. */
+/** The message of each action, under `staff.account.activity`; STF-12 adds its own. */
 export const ACTION_KEYS = {
   'auth.sign_in': 'actions.authSignIn',
   'account.name_changed': 'actions.accountNameChanged',
@@ -125,6 +125,8 @@ export const ACTION_KEYS = {
   'staff.withdrawn': 'actions.staffWithdrawn',
   'staff.disabled': 'actions.staffDisabled',
   'staff.restored': 'actions.staffRestored',
+  'staff.updated': 'actions.staffUpdated',
+  'staff.roles_changed': 'actions.staffRolesChanged',
   'role.created': 'actions.roleCreated',
   'role.updated': 'actions.roleUpdated',
   'role.deleted': 'actions.roleDeleted',

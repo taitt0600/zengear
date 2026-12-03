@@ -32,6 +32,7 @@ public partial class ProblemTextsTests : IntegrationTestBase
         "account-anonymized", "brand-already-exists", "product-series-already-exists", "brand-retired", "admin-role-missing",
         "admin-already-exists", "role-already-exists", "system-role-not-editable", "default-role-not-renamable",
         "role-not-deletable", "role-in-use", "role-not-manageable", "role-out-of-scope", "account-out-of-scope",
+        "own-account-not-editable", "roles-of-disabled-account", "joined-date-after-left-date", "last-admin-role",
     ];
 
     /// <summary>The limits the validators give to the texts; never a value the user sent (DEC-117 (3)).</summary>

@@ -83,13 +83,14 @@ public sealed class StaffController(StaffService staff) : ControllerBase
             cancellationToken);
 
     /// <summary>
-    /// The staff roles the caller may give a new account: its manageable set (Phạm vi quản lý, R-SEC-12), every staff role
-    /// for a holder of Admin; never the Customer role (R-USR-01). By name.
+    /// The staff roles the caller may give a new account or an account they edit: its manageable set (Phạm vi quản lý,
+    /// R-SEC-12), every staff role for a holder of Admin; never the Customer role (R-USR-01). By name. Either
+    /// <c>staff.create</c> or <c>staff.update</c> opens it (DEC-160).
     /// </summary>
     /// <response code="400"><c>page</c> below 1, or <c>pageSize</c> outside 1–100.</response>
-    /// <response code="403"><c>/problems/permission-denied</c>: <c>staff.create</c> missing.</response>
+    /// <response code="403"><c>/problems/permission-denied</c>: both <c>staff.create</c> and <c>staff.update</c> missing.</response>
     [HttpGet("assignable-roles")]
-    [RequirePermission(PermissionKeys.StaffCreate)]
+    [RequirePermission(PermissionKeys.StaffCreate, PermissionKeys.StaffUpdate)]
     [ProducesResponseType<PagedDto<StaffRoleDto>>(StatusCodes.Status200OK, "application/json")]
     [ProducesResponseType<ValidationProblem>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ErrorCodes(StatusCodes.Status400BadRequest, "PAGE_OUT_OF_RANGE", "PAGE_SIZE_OUT_OF_RANGE")]

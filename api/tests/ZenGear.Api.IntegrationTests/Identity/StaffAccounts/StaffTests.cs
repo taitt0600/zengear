@@ -121,8 +121,9 @@ public class StaffTests : IntegrationTestBase
     }
 
     [Test]
-    public async Task Assignable_roles_need_staff_create()
+    public async Task R_SEC_03_assignable_roles_need_staff_create_or_staff_update()
     {
+        // DEC-160: either key opens the list; a caller with neither is refused.
         var cashierId = await TestUsers.InsertAsync("uid-cashier-reader");
         await TestRoles.AssignAsync(cashierId, _cashierRole);
 
@@ -260,8 +261,7 @@ public class StaffTests : IntegrationTestBase
         {
             Auth.BeforeCreate = null;
             second = PostAsync(AdminUid, Body(_cashierRole));
-            await WaitUntilAsync(async () => await ScalarAsync(
-                "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%employee_code_sequences%'") > 0);
+            await TestLocks.WaitForALockWaitAsync("employee_code_sequences");
             throw new InvalidOperationException("Firebase failed before writing");
         };
 
@@ -272,21 +272,6 @@ public class StaffTests : IntegrationTestBase
         var account = Auth.Find(FirstEmail).ShouldNotBeNull();
         (await ScalarAsync("SELECT count(*) FROM users WHERE firebase_uid = @uid", account.Uid)).ShouldBe(1);
         Auth.Deleted.ShouldBeEmpty();
-    }
-
-    private static async Task WaitUntilAsync(Func<Task<bool>> condition)
-    {
-        for (var attempt = 0; attempt < 100; attempt++)
-        {
-            if (await condition())
-            {
-                return;
-            }
-
-            await Task.Delay(50);
-        }
-
-        throw new TimeoutException("The second request never waited on the counter row.");
     }
 
     [Test]

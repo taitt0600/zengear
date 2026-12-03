@@ -2,4 +2,5 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace ZenGear.Api.Authorization;
 
-public sealed record PermissionRequirement(string Key) : IAuthorizationRequirement;
+/// <summary>Met when a role of the caller has one of <see cref="Keys"/> (R-SEC-03).</summary>
+public sealed record PermissionRequirement(IReadOnlyList<string> Keys) : IAuthorizationRequirement;
