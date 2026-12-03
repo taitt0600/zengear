@@ -8,14 +8,15 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useStaffAccountState } from '../hooks/staff-account-context'
 import { useFocusAfterApproval } from '../hooks/use-focus-after-approval'
 import { StaffAccountRow } from './staff-account-row'
-import { StaffRolesCell } from './staff-roles-cell'
+import { StaffRolesRow } from './staff-roles-row'
 import { StaffStatusRow } from './staff-status-row'
 
-const SKELETON_WIDTHS = ['w-60', 'w-28', 'w-32', 'w-20']
+const SKELETON_WIDTHS = ['w-36', 'w-60', 'w-28', 'w-32', 'w-20']
 
 /**
- * The card "Tài khoản" of SCR-STF-03 (STF-02): the sign-in account, its email, roles, status with the actions that
- * change it in its row, and whether the default password is changed. A `section` the section navigation reaches
+ * The card "Tài khoản" of SCR-STF-03 (STF-02, STF-11): the username, the sign-in email, the roles with "Sửa vai trò",
+ * the status with the actions that change it in its row, and whether the default password is changed. The action of
+ * the username row, "Sinh lại tên đăng nhập và email", comes with STF-16. A `section` the section navigation reaches
  * (`#account`), also while it is Skeleton; named by its h2 once loaded. The row of the last reset link with "Gửi link
  * đặt lại mật khẩu" comes with gap 9 (STF-12). Nothing when the account cannot show.
  */
@@ -55,12 +56,13 @@ export function StaffAccountLoginSection() {
           <dl className="divide-y">
             {account ? (
               <>
+                <StaffAccountRow label={t('account.accountCard.username')}>
+                  {account.username}
+                </StaffAccountRow>
                 <StaffAccountRow label={t('account.accountCard.email')}>
                   {account.email}
                 </StaffAccountRow>
-                <StaffAccountRow label={t('list.columns.roles')}>
-                  <StaffRolesCell roles={account.roles} />
-                </StaffAccountRow>
+                <StaffRolesRow />
                 <StaffStatusRow account={account} heading={heading} />
                 <StaffAccountRow label={t('account.passwordCard.default')}>
                   {account.mustChangePassword ? (

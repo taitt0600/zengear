@@ -15,13 +15,14 @@ export type StaffRowTexts = { noValue: string; status: StaffStatusTexts }
  * (STF-09), its menu "Thao tác" last;
  * an empty code or joined date shows `noValue`, the left date stays empty while the person is employed. `day` shows a
  * date of the API. The menu offers the commands when the user holds `staff.disable` (`canDisable`) and the row is not
- * their own account (`meId`, R-USR-12); `onGone` takes the focus when the row leaves the list with a dialog open.
+ * their own account (`meId`, R-USR-12), and "Sửa vai trò" when they hold `staff.update` (`canUpdate`, R-USR-20); `onGone` takes the focus when the row leaves the list with a dialog open.
  */
 export function StaffListRow({
   row,
   texts,
   day,
   canDisable,
+  canUpdate,
   meId,
   onGone,
 }: {
@@ -29,6 +30,7 @@ export function StaffListRow({
   texts: StaffRowTexts
   day: (value: string) => string
   canDisable: boolean
+  canUpdate: boolean
   meId: string
   onGone: () => void
 }) {
@@ -53,7 +55,12 @@ export function StaffListRow({
       </TableCell>
       <TableCell className="tabular-nums">{row.leftDate && day(row.leftDate)}</TableCell>
       <TableCell>
-        <StaffRowActions row={row} canAct={canDisable && row.id !== meId} onGone={onGone} />
+        <StaffRowActions
+          row={row}
+          canAct={canDisable && row.id !== meId}
+          canEditRoles={canUpdate && row.id !== meId}
+          onGone={onGone}
+        />
       </TableCell>
     </TableRow>
   )

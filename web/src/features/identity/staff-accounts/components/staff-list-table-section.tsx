@@ -9,6 +9,7 @@ import { useProblemText } from '@/hooks/use-problem-toast'
 import { useStaffListState } from '../hooks/staff-list-context'
 import { useCanCreateStaff } from '../hooks/use-can-create-staff'
 import { useCanDisableStaff } from '../hooks/use-can-disable-staff'
+import { useCanUpdateStaff } from '../hooks/use-can-update-staff'
 import { useDay, useStaffStatusTexts } from '../hooks/use-staff-texts'
 import { StaffAddButton } from './staff-add-button'
 import { StaffListEmpty } from './staff-list-empty'
@@ -30,6 +31,7 @@ export function StaffListTableSection() {
   const problemText = useProblemText()
   const canCreate = useCanCreateStaff()
   const canDisable = useCanDisableStaff()
+  const canUpdate = useCanUpdateStaff()
   const me = useCurrentUser()
   // Where the focus goes when a row leaves the list with its dialog open (StaffRowActions): the table's box (with its
   // rows or its skeleton rows; on the tab Chờ duyệt, the tab itself), or "Xóa bộ lọc" when nothing matches any more.
@@ -122,6 +124,7 @@ export function StaffListTableSection() {
             texts={texts}
             day={day}
             canDisable={canDisable}
+            canUpdate={canUpdate}
             meId={me.id}
             onGone={focusList}
           />

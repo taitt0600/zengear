@@ -1,6 +1,6 @@
 'use client'
 
-import { EyeIcon, LockIcon, MoreHorizontalIcon, RotateCcwIcon } from 'lucide-react'
+import { EyeIcon, LockIcon, MoreHorizontalIcon, RotateCcwIcon, UserCogIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRef, useState } from 'react'
@@ -29,15 +29,19 @@ type Command = 'disable' | 'restore' | ApprovalAction
  * load the list again (hooks/use-staff-status.ts). Hiding only: the API decides. A dialog that closes puts the focus
  * back on the menu button; when the row leaves the list with its dialog open (a 200 under a status filter), `onGone`
  * takes the focus instead. A PENDING row (STF-09) offers the items of `StaffPendingActions` by its API flags, whose
- * confirmations send the item's `version` as `If-Match` (`StaffPendingDialog`, mounted once one is chosen).
+ * confirmations send the item's `version` as `If-Match` (`StaffPendingDialog`, mounted once one is chosen). An ACTIVE
+ * row offers "Sửa vai trò" when `canEditRoles` (`staff.update`, not the user's own account, STF-11): SCR-STF-03 with
+ * its dialog open (`?edit=roles`).
  */
 export function StaffRowActions({
   row,
   canAct,
+  canEditRoles,
   onGone,
 }: {
   row: StaffListItemDto
   canAct: boolean
+  canEditRoles: boolean
   onGone: () => void
 }) {
   const t = useTranslations('staff')
@@ -88,6 +92,14 @@ export function StaffRowActions({
               {t('list.actions.view')}
             </Link>
           </DropdownMenuItem>
+          {canEditRoles && row.status === 'ACTIVE' && (
+            <DropdownMenuItem asChild>
+              <Link href={`${staffPath(row.id)}?edit=roles`}>
+                <UserCogIcon aria-hidden />
+                {t('list.actions.editRoles')}
+              </Link>
+            </DropdownMenuItem>
+          )}
           {row.status === 'PENDING' && <StaffPendingActions row={row} onChoose={choose} />}
           {canAct && row.status === 'ACTIVE' && (
             <>

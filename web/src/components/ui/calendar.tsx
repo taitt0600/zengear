@@ -28,7 +28,7 @@ import {
 
 // The texts react-day-picker shows or reads out (DEC-116 (2)): the month and weekday names come from the locale `vi`
 // of date-fns, the labels it writes in English from the namespace `ui` of the message files. The labels of the week
-// numbers and the dropdowns are left: no screen shows them.
+// numbers are left: no screen shows them.
 function useCalendarTexts(): Partial<Labels> {
   const t = useTranslations("ui.calendar")
   // A day's name: the date as the default label formats it (asked without its English "Today" and "selected"),
@@ -41,6 +41,8 @@ function useCalendarTexts(): Partial<Labels> {
     labelPrevious: () => t("previousMonth"),
     labelNext: () => t("nextMonth"),
     labelNav: () => t("nav"),
+    labelMonthDropdown: () => t("monthDropdown"),
+    labelYearDropdown: () => t("yearDropdown"),
     labelDayButton: (date, modifiers, options, dateLib) =>
       named(labelDayButton(date, {}, options, dateLib), modifiers),
     labelGridcell: (date, modifiers, options, dateLib) =>

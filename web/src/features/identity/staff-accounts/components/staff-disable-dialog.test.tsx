@@ -11,6 +11,12 @@ vi.mock('@/lib/api/api', () => ({ apiFetch: api.fetch }))
 vi.mock('@/lib/auth/session', () => ({}))
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }))
 vi.mock('sonner', () => ({ toast }))
+// The page reads `?edit=roles` (STF-11): no query here.
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => '/admin/staff/x',
+  useSearchParams: () => new URLSearchParams(),
+}))
 // Today in Vietnam, fixed: the dialog picks it and the calendar disables the days after it.
 vi.mock('../utils/staff-account', async (original) => ({
   ...(await original<typeof import('../utils/staff-account')>()),
