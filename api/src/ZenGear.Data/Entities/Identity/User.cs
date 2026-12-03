@@ -212,6 +212,98 @@ public class User : IAggregateRoot
         return StaffProfile ?? throw new InvalidOperationException("Only a staff account is disabled or restored here.");
     }
 
+    /// <summary>
+    /// Changes the name, joined date and work phone of a PENDING, ACTIVE or DISABLED staff account (R-USR-20); the
+    /// employee code, username and email stay (R-USR-24). Any change stamps this row, so that the version moves
+    /// (DEC-140 (2)). The service checks the rules first for a clear error; these checks are the backstop.
+    /// </summary>
+    /// <returns>Whether a value changed; nothing is stamped otherwise.</returns>
+    /// <exception cref="InvalidOperationException">ANONYMIZED is final (R-USR-03), or the user is not staff.</exception>
+    /// <exception cref="ArgumentException">A blank name, or a joined date after the left date (R-USR-07).</exception>
+    public bool UpdateStaffDetails(string name, DateOnly joinedDate, string? workPhone, Guid updatedBy, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        var profile = StaffProfileForEdit();
+        var trimmed = name.Trim();
+        if (trimmed.Length == 0)
+        {
+            throw new ArgumentException("R-USR-20: the name cannot be blank.", nameof(name));
+        }
+
+        var profileChanged = profile.UpdateDetails(joinedDate, workPhone, updatedBy, now);
+        if (!profileChanged && trimmed == Name)
+        {
+            return false;
+        }
+
+        Name = trimmed;
+        UpdatedBy = updatedBy;
+        UpdatedAt = now;
+        return true;
+    }
+
+    /// <summary>
+    /// Replaces the roles of a PENDING or ACTIVE staff account with <paramref name="roles"/> (R-USR-20): adds the missing
+    /// ones, removes the others and keeps the rows of the roles it keeps. A change stamps this row, so that the version
+    /// moves (DEC-140 (2)). The database still refuses removing the Admin role of the last active Admin (R-SEC-02).
+    /// </summary>
+    /// <param name="roles">At least one (R-SEC-01), staff roles only (R-USR-01); a role given twice counts once.</param>
+    /// <returns>Whether the set changed; nothing is stamped otherwise.</returns>
+    /// <exception cref="InvalidOperationException">ANONYMIZED is final (R-USR-03), a DISABLED account keeps its roles
+    /// (R-USR-20), or the user is not staff.</exception>
+    /// <exception cref="ArgumentException">No role, or a role that is not for staff.</exception>
+    public bool ReplaceRoles(IReadOnlyCollection<Role> roles, Guid updatedBy, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(roles);
+        StaffProfileForEdit();
+        if (Status == UserStatus.Disabled)
+        {
+            throw new InvalidOperationException("R-USR-20: the roles of a DISABLED account do not change.");
+        }
+
+        if (roles.Count == 0)
+        {
+            throw new ArgumentException("R-SEC-01: a user has at least one role.", nameof(roles));
+        }
+
+        if (roles.Any(r => r.ScopingType != ScopingType.None))
+        {
+            throw new ArgumentException("R-USR-01: a staff account cannot hold a customer role.", nameof(roles));
+        }
+
+        var wanted = roles.Select(r => r.Id).ToHashSet();
+        var removed = UserRoles.Where(ur => !wanted.Contains(ur.RoleId)).ToList();
+        var added = wanted.Where(id => UserRoles.All(ur => ur.RoleId != id)).ToList();
+        if (removed.Count == 0 && added.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (var userRole in removed)
+        {
+            UserRoles.Remove(userRole);
+        }
+
+        foreach (var roleId in added)
+        {
+            UserRoles.Add(new UserRole(roleId, updatedBy, now));
+        }
+
+        UpdatedBy = updatedBy;
+        UpdatedAt = now;
+        return true;
+    }
+
+    private StaffProfile StaffProfileForEdit()
+    {
+        if (Status == UserStatus.Anonymized)
+        {
+            throw new InvalidOperationException("R-USR-03: an anonymized account cannot change.");
+        }
+
+        return StaffProfile ?? throw new InvalidOperationException("Only a staff account is edited here.");
+    }
+
     /// <summary>Changes the display name, trimmed (R-USR-04); stamps the change only when the name differs.</summary>
     /// <exception cref="ArgumentException">A blank name; the validator refuses it first.</exception>
     public void Rename(string name, Guid updatedBy, DateTimeOffset now)

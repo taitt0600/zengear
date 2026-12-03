@@ -35,6 +35,12 @@ public enum ActivityAction
     [JsonStringEnumMemberName("staff.restored")]
     StaffRestored,
 
+    [JsonStringEnumMemberName("staff.updated")]
+    StaffUpdated,
+
+    [JsonStringEnumMemberName("staff.roles_changed")]
+    StaffRolesChanged,
+
     [JsonStringEnumMemberName("role.created")]
     RoleCreated,
 
