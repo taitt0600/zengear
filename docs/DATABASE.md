@@ -2193,7 +2193,7 @@ Staff-only profile data, 1-1 with `users`.
 |---|---|---|
 | user_id | Primary key and FK to `users` | `a1b2c3d4-...` |
 | employee_code | Employee code generated when the account is created (R-USR-24, DEC-145): ZG + the last 2 digits of the joined year + a 4-digit number of that year from `employee_code_sequences`, never typed, never changed (`ck_staff_profiles_employee_code`, unique); NULL only once the retention job of R-USR-19 and R-USR-23 erased it (DEC-156 (3)) | ZG260012, NULL |
-| joined_date | Start date; its year is the year of the employee code | 2025-06-01, NULL |
+| joined_date | Start date; the year of the employee code is the joined year when the account was created, and a later change of this date keeps the code (DEC-145 (3), R-USR-20) | 2025-06-01, NULL |
 | work_phone | Internal contact number | 0901234567, NULL |
 | left_date | Last working day; NULL = still employed | 2026-12-31, NULL |
 | must_change_password | Force password change on first login | true, false |

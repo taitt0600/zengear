@@ -22,7 +22,7 @@ gap is built once the gap is closed. A closed gap keeps its number, since other 
    `GET /api/v1/admin/staff`.
 5. **Changing a staff member's email.** No endpoint changes it; SCR-ACC-01 shows the email read-only, without a note
    (the owner's choice, 2026-11-12: the company issues it). Settled by DEC-132 (3) (`staff.email.update`, the Admin by
-   default); closes when STF-11 merges. Its dialog on SCR-STF-03 needs a Layout pull request first. DEC-145 (5)
+   default); closes when STF-16 merges (DEC-161). Its dialog on SCR-STF-03 needs a Layout pull request first. DEC-145 (5)
    replaces the free email with "Sinh lại tên đăng nhập và email" (`POST /api/v1/admin/staff/{id}/identity`,
    R-USR-21), so that Layout pull request draws this action, not an email field; the change of #349 of SCR-STF-03 draws it.
 6. **Store name for every staff member.** SCR-ADM-01 shows the store name at the top of its menu, but `GET

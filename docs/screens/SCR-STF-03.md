@@ -6,15 +6,15 @@ it while it waits for approval (UC-140) and to disable or restore it (UC-005, UC
 Loaded from `GET /api/v1/admin/staff/{id}`: name, username, email, employee code, joined date, left date, work phone, status,
 roles, and whether the default password is changed (`mustChangePassword`). STF-01 creates it, STF-02 disables and restores it, STF-09 approves and rejects it, STF-10 edits the HR profile below
 and STF-13 lists its activity (gap 10, closed). STF-11 (DEC-132, DEC-145) edits the staff profile ("Cập nhật thông
-tin") and the roles ("Sửa vai trò") and regenerates the username and the email ("Sinh lại tên đăng nhập và email"):
-the change of #349 designs these parts, which wait for its web part (gaps 5 and 7). The photo waits for gap 8 (STF-10)
+tin") and the roles ("Sửa vai trò"), and STF-16 (DEC-145, DEC-161) regenerates the username and the email ("Sinh lại
+tên đăng nhập và email"): the change of #349 designs these parts, which wait for their web parts (gaps 5 and 7). The photo waits for gap 8 (STF-10)
 and the password reset link for gap 9.
 
 The page groups what it shows by where it belongs (the owner's request of 2026-11-13): the card "Hồ sơ nhân viên" holds
 the staff profile (name, employee code, work phone, joined date, left date, and the photo of gap 8) and the card "Tài
 khoản" the sign-in account (username, email, roles, status, the default password, and the reset link of gap 9). An action sits
 in the row it changes: "Khóa tài khoản", "Khôi phục tài khoản" and "Khóa lại" in the row of the status, "Sửa vai trò" in the row of the roles and
-"Sinh lại tên đăng nhập và email" in the row of the username (STF-11).
+"Sinh lại tên đăng nhập và email" in the row of the username (STF-16, DEC-161).
 
 **The HR profile** (Hồ sơ nhân sự, STF-10, DEC-130, R-USR-18, R-SEC-15): for a user whose `permissions` hold
 `staff.pii.read`, four cards follow the card "Tài khoản": "Thông tin cá nhân" (the name on the identity document, the
@@ -104,7 +104,7 @@ The row menu of an ACTIVE account on SCR-STF-01 opens this page with the dialog 
 the page opens it once the account has loaded and the user may edit the roles, then drops the query from the URL without
 a new history entry; otherwise it only shows the page.
 
-**Action "Sinh lại tên đăng nhập và email"** (STF-11, R-USR-21, DEC-145 (5); with `staff.email.update`, the Admin by
+**Action "Sinh lại tên đăng nhập và email"** (STF-16, R-USR-21, DEC-145 (5), DEC-161; with `staff.email.update`, the Admin by
 default, on a PENDING or ACTIVE account in the user's scope, not the user's own): the row "Tên đăng nhập" of the card
 "Tài khoản" shows the username and, for that user, the hint "Sinh lại theo họ tên hiện tại khi họ tên đã sửa; mã nhân
 viên giữ nguyên." with the button. Nothing is typed: the API makes the username and the email from the current name and
@@ -350,14 +350,17 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
     the confirmation of "Duyệt" of a document are not drawn: their buttons are, and a Layout pull request of
     this screen draws them before the web part of STF-10 builds them; `/implement-feature STF-10` does not build the
     web part of STF-10 until it has merged, and DEC-130 also asks for a Layout of SCR-ACC-01 first.
-  - STF-11: "Cập nhật thông tin" and its sheet, "Sửa vai trò" and its dialog, the row "Tên đăng nhập" with "Sinh lại tên
-    đăng nhập và email" and its confirmation (gaps 5 and 7), as the change of #349 draws them, and on SCR-STF-01 the item
+  - STF-11: "Cập nhật thông tin" and its sheet, "Sửa vai trò" and its dialog, the row "Tên đăng nhập" with the username
+    alone (gap 7), as the change of #349 draws them, and on SCR-STF-01 the item
     "Sửa vai trò" of the menu of an ACTIVE row. The roles field `staff-create-roles-field.tsx` and its keys under
     `staff.create` are made by whichever comes first of STF-11 and the web-only run of STF-01 (SCR-STF-02), which is
     not built yet; the dialog's roles come from `assignable-roles`, which STF-11 opens to `staff.update` (DEC-160).
   - STF-12: the row of the last reset link, "Gửi link đặt lại mật khẩu" and its confirmation (gap 9), after the
     Layout pull request that changes its two texts.
   - STF-13: the activity card (gap 10), built.
+  - STF-16 (DEC-161): "Sinh lại tên đăng nhập và email" in the row "Tên đăng nhập", with its hint, and its confirmation
+    `staff-identity-dialog.tsx` with the identity request of `hooks/use-staff-update.ts` (gap 5), as the change of
+    #349 draws them, after NOT-01.
 - **Artboards**, desktop 1440 px unless named. Of the PENDING sample "Thu ngân mới (fixture)" (the sample of the
   canvas of SCR-STF-01, not a fixture yet): the page signed in as the fixture admin, whose `canApprove` is true, with
   "Từ chối", "Duyệt" and the section navigation working in Play, and the card of an account without an HR profile;
@@ -378,7 +381,7 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   the account keep the design of 2026-11-11, now on this canvas (artboards `NotFound` and `Error`: an Empty in the
   column, no navigation), and the wide screen its 2560 px artboard `Wide` (the column keeps 1024 px and centres). No permission is the page of SCR-ADM-01 (`RequirePermission` with
   `staff.read`). After a rejection the page is SCR-STF-01, not drawn again. Drawn ahead and not built until its feature: the row of the last reset link with "Gửi link đặt lại mật khẩu" (gap 9);
-  the activity card is built (STF-13) and the parts of STF-11 are those of the change of #349. The icon-only buttons are the corner close buttons of the sheet and, from #349, of "Sửa vai trò", drawn with its tooltip
+  the activity card is built (STF-13) and the parts of STF-11 and STF-16 are those of the change of #349. The icon-only buttons are the corner close buttons of the sheet and, from #349, of "Sửa vai trò", drawn with its tooltip
   open (an empty date picker shows "—", not an icon alone).
 - **shadcn**: no `add` for what the first build makes (the notice is the installed `alert`); `toggle-group`, the one
   component the activity card needed, was added by STF-13. The section navigation is plain links on the tokens (shadcn
@@ -696,7 +699,7 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   │                                      details card, each row label 136px | value | action from `@sm`, below it the
   │                                      label, the value, then the action at full width: `accountCard.username` with
   │                                      the username and, with `staff.email.update` on PENDING or ACTIVE, not on the
-  │                                      user's own account (STF-11), under it the hint
+  │                                      user's own account (STF-16, DEC-161; STF-11 builds the row without it), under it the hint
   │                                      `accountCard.regenerateIdentityHint` and at the end of the row the Button
   │                                      outline size sm `accountCard.regenerateIdentity` (RefreshCwIcon),
   │                                      aria-describedby the hint, which opens `staff-identity-dialog.tsx`;
@@ -774,7 +777,7 @@ with the warning "Nhân viên sẽ bị đăng xuất khỏi mọi thiết bị 
   │   │                                  200 it closes the dialog, sets the account's query to the answer, invalidates
   │   │                                  the staff list and shows the toast `rolesUpdated`; the problems as the answers
   │   │                                  table says — dialog, field, checkbox, badge, tooltip, button
-  │   ├── staff-identity-dialog.tsx      (STF-11, #349) AlertDialog: AlertDialogTitle `identityDialog.title`,
+  │   ├── staff-identity-dialog.tsx      (STF-16, #349) AlertDialog: AlertDialogTitle `identityDialog.title`,
   │   │                                  AlertDialogDescription `identityDialog.description` (ACTIVE) or
   │   │                                  `.descriptionPending` (PENDING); the `dl` `summary.name`,
   │   │                                  `summary.employeeCode`, `summary.username`, `summary.email`; AlertDialogCancel
